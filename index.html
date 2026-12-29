@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Padel Tournament</title>
+<meta name="claude:search" content="A Padel tournament organizer for Americano and Mexicano formats, for individual players or fixed pairs. Enter players and courts, and it draws 2 vs 2 teams each round, avoiding repeat partners and spreading opponents, with back-to-back games when players outnumber court spaces. Enter scores per court, swap who sits out, add or remove players and courts mid-event, mark who serves first, and finish with a final round seeded by points. Deep blue court colours with ball-yellow accents, built for a phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--court:#14457a;--court2:#0f3762;--ball:#e2f04a;
+--bg:light-dark(#f4f6f9,#0b1622);--card:light-dark(#ffffff,#132233);--ink:light-dark(#0f1b2a,#e9eef5);--mute:light-dark(#5a6878,#93a3b5);--rule:light-dark(#dfe5ec,#22364b);--bad:#d9433b;--hi:light-dark(#14457a,#e2f04a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+header{background:var(--court);color:#fff;padding:18px 16px 0}
+.wrap{max-width:900px;margin:0 auto}
+header h1{font-size:40px;display:flex;align-items:center;gap:10px}
+header h1 svg{flex:none}
+header p{margin:4px 0 14px;color:#c9d8ea}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:transparent;color:#c9d8ea;border:0;padding:12px 16px;font:600 16px Barlow,sans-serif;border-radius:10px 10px 0 0;min-height:44px;cursor:pointer;flex:none}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink)}
+main{padding:16px;max-width:900px;margin:0 auto}
+body.wide main,body.wide .wrap{max-width:1500px}
+.split{display:grid;gap:20px}
+.split .courts{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+@media(min-width:860px){.split{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}.board{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}}
+table.compact td,table.compact th{padding:7px 8px}table.compact td.pts{font-size:20px}
+label{font-weight:600;display:block;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0}
+textarea,input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--rule);border-radius:10px;padding:10px 12px;width:100%}
+select{min-height:44px}
+textarea{min-height:220px;resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:3px solid var(--ball);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+button.go,button.sec{font:700 18px "Barlow Condensed",sans-serif;letter-spacing:.02em;min-height:48px;padding:10px 20px;border-radius:12px;border:0;cursor:pointer}
+button.go{background:var(--ball);color:#10253d}
+button.go.final{background:var(--court);color:#fff;border:2px solid var(--ball)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.sec{background:transparent;color:var(--ink);border:2px solid var(--rule)}
+button.sec.warn{border-color:var(--bad);color:var(--bad)}
+button.mini{font:600 15px Barlow,sans-serif;min-height:40px;padding:6px 12px;border-radius:10px;border:2px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+.err{color:var(--bad);font-weight:600}
+.summary{background:var(--card);border:2px solid var(--rule);border-radius:12px;padding:12px 14px;margin:14px 0}
+.roundhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin:6px 0 12px}
+.roundhead h2{font-size:34px}
+.courts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.court{background:var(--court);color:#fff;border-radius:14px;padding:12px;border:3px solid var(--court2)}
+.court h3{font-size:19px;color:var(--ball);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.court h3 span{color:#c9d8ea;font-family:Barlow,sans-serif;font-weight:500;font-size:14px}
+.team{display:grid;grid-template-columns:minmax(0,1fr) 44px 84px;gap:8px;align-items:center;padding:10px;border:2px solid rgba(255,255,255,.55)}
+.team:first-of-type{border-radius:8px 8px 0 0;border-bottom-width:1px}
+.team+.net+.team{border-radius:0 0 8px 8px;border-top-width:1px}
+.net{height:4px;background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 10px);margin:-1px 0}
+.names{font-weight:600;font-size:17px;line-height:1.25}
+.names div{overflow-wrap:anywhere}
+.serve{width:44px;height:44px;display:grid;place-items:center}
+.serve svg{width:28px;height:28px;display:block}
+.team input{text-align:center;font:700 26px "Barlow Condensed",sans-serif;padding:4px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4);height:52px}
+.team.win input{background:var(--ball);color:#10253d;border-color:var(--ball)}
+.court .msg{font-size:14px;color:#ffd0cc;min-height:1.4em;margin-top:6px}
+.court .msg.ok{color:var(--ball)}
+.pause{margin-top:16px;background:var(--card);border:2px dashed var(--rule);border-radius:12px;padding:12px 14px}
+.pause strong{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:center;margin-top:8px}
+.banner{background:var(--ball);color:#10253d;border-radius:14px;padding:16px;margin:0 0 16px}
+.banner h2{font-size:30px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--rule)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.pts{font:700 22px "Barlow Condensed",sans-serif}
+tr.top td:first-child{color:var(--hi)}
+tr.gone td{color:var(--mute)}
+.rk{font:700 20px "Barlow Condensed",sans-serif;width:2.2em}
+.hist{margin-bottom:22px}
+.hist h3{font-size:24px;margin:6px 0 10px}
+.small{font-size:14px;color:var(--mute)}
+.plist{list-style:none;padding:0;margin:8px 0;background:var(--card);border:2px solid var(--rule);border-radius:12px}
+.plist li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 10px 6px 14px;border-bottom:1px solid var(--rule)}
+.plist li:last-child{border-bottom:0}
+.plist li.gone span{color:var(--mute);text-decoration:line-through}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper b{font:700 30px "Barlow Condensed",sans-serif;min-width:2ch;text-align:center}
+.stepper button{width:48px;height:48px;font-size:24px}
+section{margin-bottom:26px}
+section h2{font-size:28px;margin-bottom:4px}
+.scroll{overflow-x:auto}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:24px 16px 40px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}header h1{font-size:34px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#e2f04a"/><path d="M5 9c7 3 7 13 0 16M29 9c-7 3-7 13 0 16" stroke="#fff" stroke-width="2.2" fill="none"/></svg><span id="title">Padel Tournament</span></h1>
+  <p id="sub">Random 2 vs 2 rounds, fair partners, live points.</p>
+  <nav id="nav"></nav>
+</div></header>
+<main id="app"></main>
+<footer>Saved in this browser on this device. Use one phone to run the tournament.</footer>
+<script>
+{
+const KEY='americano-v1';
+// S = {players:[{id,name,out?}], courts, total, rounds:[{matches:[{a,b,sa,sb,court,game,serve}], pause:[], final?}]}
+let S=null;
+let view='round', confirmReset=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const half=()=>Math.ceil(S.total/2);
+const nameOf=id=>S.players.find(p=>p.id===id)?.name??'?';
+const active=()=>S.players.filter(p=>!p.out);
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const BALL='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#e2f04a"/><path d="M5 9c7 3 7 13 0 16M29 9c-7 3-7 13 0 16" stroke="#fff" stroke-width="2.4" fill="none"/></svg>';
+
+// ---------- round layout ----------
+const isPairs=()=>S?.mode==='pairs';
+const U=()=>isPairs()?2:4;
+// How many games fit in a round: every court plays, and if there are at least twice as many
+// players as court spaces, courts host back-to-back games in the same round.
+// u = units per game: 4 players, or 2 teams in pairs mode.
+function layout(n,courts,u=U()){
+  const waves=Math.max(1,Math.floor(n/(u*courts)));
+  const games=Math.min(Math.floor(n/u),courts*waves);
+  const slots=[];for(let g=0;g<games;g++)slots.push({court:g%courts+1,game:Math.floor(g/courts)+1});
+  return {games,slots,waves:Math.ceil(games/courts)};
+}
+
+// ---------- pairing ----------
+function history(rounds){
+  const met={},mate={},pauses={},serves={};
+  const k=(x,y)=>x<y?x+'|'+y:y+'|'+x;
+  const inc=(o,key)=>o[key]=(o[key]||0)+1;
+  for(const r of rounds){
+    for(const m of r.matches){
+      const all=[...m.a,...m.b];
+      for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++)inc(met,k(all[i],all[j]));
+      for(const side of [m.a,m.b])if(side.length===2)inc(mate,k(side[0],side[1]));
+      if(m.serve)for(const p of m[m.serve])inc(serves,p);
+    }
+    for(const p of r.pause)inc(pauses,p);
+  }
+  return {met:(x,y)=>met[k(x,y)]||0,mate:(x,y)=>mate[k(x,y)]||0,pauses:p=>pauses[p]||0,serves:p=>serves[p]||0};
+}
+// A repeated teammate costs far more than meeting someone on court again.
+const W_MATE=1000, W_MET=10;
+const SPLITS=[[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+function groupCost(g,H){
+  let met=0;
+  for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){const c=H.met(g[i],g[j]);met+=c*c}
+  if(g.length===2)return {cost:met*W_MET,split:[[0],[1]]};
+  let best=Infinity,split=null;
+  for(const s of shuffle(SPLITS.slice())){
+    const c=H.mate(g[s[0][0]],g[s[0][1]])**2+H.mate(g[s[1][0]],g[s[1][1]])**2;
+    if(c<best){best=c;split=s}
+  }
+  return {cost:met*W_MET+best*W_MATE,split};
+}
+// Give first serve to the team whose players have served first least often.
+function assignServe(matches,H){
+  const extra={};const sv=p=>H.serves(p)+(extra[p]||0);
+  for(const m of matches){
+    const sum=side=>side.reduce((t,p)=>t+sv(p),0),a=sum(m.a),b=sum(m.b);
+    m.serve=a<b?'a':b<a?'b':(Math.random()<.5?'a':'b');
+    for(const p of m[m.serve])extra[p]=(extra[p]||0)+1;
+  }
+}
+function genRound(){
+  const H=history(S.rounds);
+  const ids=active().map(p=>p.id);
+  const L=layout(ids.length,S.courts);
+  const u=U(),nc=L.games, nPause=ids.length-nc*u;
+  const last=new Set(S.rounds.at(-1)?.pause||[]);
+  const order=shuffle(ids.slice()).sort((x,y)=>(H.pauses(x)-H.pauses(y))||((last.has(x)?1:0)-(last.has(y)?1:0)));
+  const pause=order.slice(0,nPause), act=order.slice(nPause);
+  let best=null,bestCost=Infinity;
+  for(let t=0;t<80&&bestCost>0;t++){
+    const a=shuffle(act.slice());
+    const g=[];for(let c=0;c<nc;c++)g.push(a.slice(c*u,c*u+u));
+    const cost=g.map(x=>groupCost(x,H).cost);
+    let improved=true;
+    while(improved){
+      improved=false;
+      for(let c1=0;c1<nc;c1++)for(let c2=c1+1;c2<nc;c2++)for(let i=0;i<u;i++)for(let j=0;j<u;j++){
+        [g[c1][i],g[c2][j]]=[g[c2][j],g[c1][i]];
+        const n1=groupCost(g[c1],H).cost,n2=groupCost(g[c2],H).cost;
+        if(n1+n2<cost[c1]+cost[c2]){cost[c1]=n1;cost[c2]=n2;improved=true}
+        else [g[c1][i],g[c2][j]]=[g[c2][j],g[c1][i]];
+      }
+    }
+    const tc=cost.reduce((s,x)=>s+x,0);
+    if(tc<bestCost){bestCost=tc;best=g.map(x=>x.slice())}
+  }
+  const matches=best.map((g,i)=>{const {split}=groupCost(g,H);return {a:split[0].map(i=>g[i]),b:split[1].map(i=>g[i]),sa:null,sb:null,...L.slots[i]}});
+  assignServe(matches,H);
+  return {matches,pause};
+}
+// Seeded round: best 4 on court 1, next 4 on court 2, ... Inside a court: 1st + 4th against 2nd + 3rd.
+// Final round: the lowest players sit out. Mexicano rounds: anyone can sit out, chosen fairly as in random rounds.
+function genSeeded(final){
+  const H=history(S.rounds);
+  let st=standings().filter(p=>!p.out).map(p=>p.id);
+  const L=layout(st.length,S.courts);
+  const u=U(),nPause=st.length-L.games*u;
+  let pause;
+  if(final)pause=st.slice(L.games*u);
+  else{
+    const last=new Set(S.rounds.at(-1)?.pause||[]);
+    pause=shuffle(st.slice()).sort((x,y)=>(H.pauses(x)-H.pauses(y))||((last.has(x)?1:0)-(last.has(y)?1:0))).slice(0,nPause);
+    st=st.filter(p=>!pause.includes(p));
+  }
+  const matches=[];
+  for(let i=0;i<L.games;i++){const g=st.slice(i*u,i*u+u);matches.push({...(u===2?{a:[g[0]],b:[g[1]]}:{a:[g[0],g[3]],b:[g[1],g[2]]}),sa:null,sb:null,...L.slots[i]})}
+  assignServe(matches,H);
+  return final?{matches,pause,final:true}:{matches,pause,seeded:true};
+}
+const genFinal=()=>genSeeded(true);
+const isMex=()=>S.type==='mexicano';
+// Next regular round: random, or seeded once Mexicano's random rounds are used up.
+const genNext=()=>isMex()&&S.rounds.length>=S.randomRounds?genSeeded(false):genRound();
+
+// ---------- scoring ----------
+const valid=m=>Number.isInteger(m.sa)&&Number.isInteger(m.sb)&&m.sa>=0&&m.sb>=0&&m.sa+m.sb===S.total;
+function standings(){
+  const t={};for(const p of S.players)t[p.id]={id:p.id,name:p.name,out:!!p.out,pts:0,played:0,won:0,paused:0,met:new Set(),hw:0,hp:0};
+  const done=[];
+  // Players added later get sit-out points for every round drawn before they joined that they are not in.
+  S.rounds.forEach((r,ri)=>{
+    const inRound=new Set([...r.pause,...r.matches.flatMap(m=>[...m.a,...m.b])]);
+    for(const p of S.players)if((p.joined||0)>ri&&!inRound.has(p.id)){t[p.id].pts+=half();t[p.id].paused++}
+  });
+  for(const r of S.rounds){
+    for(const m of r.matches){
+      const all=[...m.a,...m.b];
+      for(const x of all)for(const y of all)if(x!==y&&t[x])t[x].met.add(y);
+      if(!valid(m))continue;
+      done.push(m);
+      for(const [side,mine,other] of [[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]])for(const p of side){if(!t[p])continue;t[p].pts+=mine;t[p].played++;if(mine>other)t[p].won++}
+    }
+    for(const p of r.pause)if(t[p]){t[p].pts+=half();t[p].paused++}
+  }
+  const list=Object.values(t).sort((x,y)=>y.pts-x.pts||y.won-x.won);
+  // Tiebreak among players level on points and wins: wins, then points, in games where they faced each other.
+  let i=0;
+  while(i<list.length){
+    let j=i;while(j<list.length&&list[j].pts===list[i].pts&&list[j].won===list[i].won)j++;
+    const grp=list.slice(i,j);
+    if(grp.length>1){
+      const ids=new Set(grp.map(p=>p.id));
+      for(const p of grp){
+        for(const m of done)for(const [side,opp,mine,other] of [[m.a,m.b,m.sa,m.sb],[m.b,m.a,m.sb,m.sa]]){
+          if(side.includes(p.id)&&opp.some(o=>ids.has(o))){p.hp+=mine;if(mine>other)p.hw++}
+        }
+      }
+      grp.sort((x,y)=>y.hw-x.hw||y.hp-x.hp||x.name.localeCompare(y.name));
+      list.splice(i,grp.length,...grp);
+    }
+    i=j;
+  }
+  let rank=0,prev='';
+  list.forEach((p,k)=>{const key=[p.pts,p.won,p.hw,p.hp].join();if(key!==prev){rank=k+1;prev=key}p.rank=rank});
+  return list;
+}
+
+// ---------- views ----------
+function renderNav(){
+  const tabs=S?[['round','Round'],['table','Leaderboard'],['history','History'],['setup','Players & courts']]:[];
+  $('nav').innerHTML=tabs.map(([k,l])=>`<button data-v="${k}" aria-current="${view===k}">${l}</button>`).join('');
+}
+function render(){
+  if(!S)view='setup';
+  renderNav();
+  $('title').textContent=S?(isMex()?'Padel Mexicano':'Padel Americano'):'Padel Tournament';
+  $('sub').textContent=S?`${active().length} ${isPairs()?'teams':'players'} · ${S.courts} court${S.courts>1?'s':''} · games to ${S.total}`:'Random 2 vs 2 rounds, fair partners, live points.';
+  document.body.classList.toggle('wide',view==='round');
+  ({setup:S?renderManage:renderSetup,round:renderRound,table:renderTable,history:renderHistory})[view]();
+}
+const word=(n,pairs)=>pairs?(n===1?'team':'teams'):(n===1?'player':'players');
+function describe(n,c,t,pairs=isPairs()){
+  const u=pairs?2:4;
+  if(n<u)return [false,`Add at least ${u} ${word(u,pairs)} (${n} so far).`];
+  if(!(c>=1))return [false,'Courts must be 1 or more.'];
+  if(!(t>=1&&t%2===1))return [false,'Points per game must be an odd number, like 21.'];
+  const L=layout(n,c,u),pause=n-L.games*u,used=Math.min(c,L.games);
+  let msg=`${n} ${word(n,pairs)}, ${L.games} game${L.games>1?'s':''} per round`;
+  msg+=L.waves>1?`, ${L.waves} after each other on each court. `:` on ${used} court${used>1?'s':''}. `;
+  msg+=pause?`${pause} sit${pause===1?'s':''} out each round and get ${Math.ceil(t/2)} points.`:'Everyone plays every round.';
+  if(used<c)msg+=` ${c-used} court${c-used>1?'s':''} unused.`;
+  return [true,msg];
+}
+const parseNames=v=>v.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+// Pairs: one team per line, two names split by &, comma, slash, + or "and".
+const splitPair=l=>l.split(/\s*(?:[,&/+;]|\band\b|\bi\b)\s*/i).map(x=>x.trim()).filter(Boolean);
+const teamName=l=>{const p=splitPair(l);return p.length===2?p[0]+' & '+p[1]:null};
+function setupPreview(){
+  const pairs=$('mode').value==='pairs';
+  $('nlabel').textContent=pairs?'Teams':'Players';
+  $('nhint').textContent=pairs?'One team per line, two names each, for example: Anna & Bartek':'One name per line, or separated by commas.';
+  const lines=$('names').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const bad=pairs?lines.find(l=>!teamName(l)):null;
+  const names=pairs?lines.map(l=>teamName(l)||l):parseNames($('names').value);
+  let [ok,msg]=describe(names.length,+$('courts').value,+$('total').value,pairs);
+  if(bad){ok=false;msg=`"${bad}" needs exactly two names, like Anna & Bartek.`}
+  const mex=$('type').value==='mexicano';$('mexbox').hidden=!mex;
+  $('title').textContent=mex?'Padel Mexicano':'Padel Americano';
+  if(ok&&mex&&!(+$('rnd').value>=1)){ok=false;msg='Random rounds must be 1 or more.'}
+  const d=names.filter((n,i)=>names.findIndex(x=>x.toLowerCase()===n.toLowerCase())!==i);
+  if(d.length){msg=`Duplicate name: ${d[0]}. Make each name unique.`;ok=false}
+  $('prev').textContent=msg;$('prev').className=ok?'summary':'summary err';
+  $('start').disabled=!ok;
+}
+function renderSetup(){
+  $('app').innerHTML=`
+  <h2 style="font-size:32px">New tournament</h2>
+  <label for="type">Tournament type</label>
+  <select id="type"><option value="americano">Americano: every round is random</option><option value="mexicano">Mexicano: random start, then rounds by points</option></select>
+  <div id="mexbox" hidden>
+    <label for="rnd">Random rounds at the start</label>
+    <input id="rnd" type="number" inputmode="numeric" min="1" value="1">
+    <p class="hint">After these, every round puts the top 4 on court 1, the next 4 on court 2 and so on. Who sits out still rotates fairly.</p>
+  </div>
+  <label for="mode">Play as</label>
+  <select id="mode"><option value="single">Individuals: partners change every round</option><option value="pairs">Pairs: fixed teams of 2 all tournament</option></select>
+  <label for="names" id="nlabel">Players</label>
+  <p class="hint" id="nhint">One name per line, or separated by commas.</p>
+  <textarea id="names" placeholder="Anna&#10;Bartek&#10;Kasia&#10;Tomek"></textarea>
+  <div class="row">
+    <div><label for="courts">Courts</label><input id="courts" type="number" inputmode="numeric" min="1" value="2"></div>
+    <div><label for="total">Points per game</label><input id="total" type="number" inputmode="numeric" min="1" step="2" value="21"></div>
+  </div>
+  <p class="hint">Points per game is the total both teams reach together, for example 21 gives scores like 11:10 or 16:5.</p>
+  <div id="prev" class="summary"></div>
+  <div class="actions"><button class="go" id="start">Start round 1</button></div>`;
+  setupPreview();
+}
+function renderManage(){
+  const n=active().length,[ok,msg]=describe(n,S.courts,S.total);
+  const r=S.rounds.at(-1),scored=r.matches.some(m=>m.sa!=null);
+  $('app').innerHTML=`
+  <section>
+    <h2>Courts</h2>
+    <div class="stepper"><button class="mini" id="cminus" aria-label="One court less" ${S.courts<=1?'disabled':''}>−</button><b>${S.courts}</b><button class="mini" id="cplus" aria-label="One court more">+</button></div>
+  </section>
+  ${isMex()?`<section>
+    <h2>Random rounds at the start</h2>
+    <div class="stepper"><button class="mini" id="rminus" aria-label="One random round less" ${S.randomRounds<=1?'disabled':''}>−</button><b>${S.randomRounds}</b><button class="mini" id="rplus" aria-label="One random round more">+</button></div>
+    <p class="hint">Mexicano: rounds after these are seeded by points.</p>
+  </section>`:''}
+  <section>
+    <h2>${isPairs()?'Teams':'Players'}</h2>
+    <p class="hint">Removed ${isPairs()?'teams':'players'} keep the points they have, and stop being drawn. A new ${isPairs()?'team':'player'} gets ${half()} points for every round missed, as if they had sat out.</p>
+    <div class="addrow"><input id="newname" placeholder="${isPairs()?'New team, e.g. Anna &amp; Bartek':"New player's name"}" aria-label="${isPairs()?'New team':"New player's name"}" autocomplete="off"><button class="go" id="add">Add</button></div>
+    <p id="adderr" class="err small"></p>
+    <ul class="plist">${S.players.map(p=>`<li class="${p.out?'gone':''}"><span>${esc(p.name)}</span><button class="mini" data-toggle="${p.id}">${p.out?'Bring back':'Remove'}</button></li>`).join('')}</ul>
+  </section>
+  <div class="summary${ok?'':' err'}">${esc(msg)}</div>
+  <p class="hint">Changes apply from the next draw.${scored?'':' No scores are in yet for this round, so you can also redraw it now.'}</p>
+  <div class="actions">
+    ${!scored&&ok?'<button class="go" id="reshuffle">Redraw this round now</button>':''}
+    <button class="sec" id="back">Back to round</button>
+  </div>
+  <section style="margin-top:40px">
+    <h2>Start over</h2>
+    <p class="hint">Clears all rounds and scores, and keeps nothing.</p>
+    <button class="sec warn" id="reset">${confirmReset?'Tap again to clear everything':'New tournament'}</button>
+  </section>`;
+}
+function matchHTML(m,ri,mi,multi){
+  const ok=valid(m);
+  const team=(key,sk)=>`<div class="team${ok&&m[sk]>m[sk==='sa'?'sb':'sa']?' win':''}">
+    <div class="names">${m[key].map(p=>`<div>${esc(nameOf(p))}</div>`).join('')}</div>
+    <span class="serve">${m.serve===key?`<span role="img" aria-label="Serves first" title="Serves first">${BALL}</span>`:''}</span>
+    <input type="number" inputmode="numeric" min="0" max="${S.total}" id="s-${ri}-${mi}-${sk}" data-r="${ri}" data-m="${mi}" data-k="${sk}" value="${m[sk]??''}" aria-label="Score for ${esc(m[key].map(nameOf).join(' and '))}">
+  </div>`;
+  const msg=ok?`<div class="msg ok">Done</div>`:(m.sa!=null||m.sb!=null)?`<div class="msg">Scores must add up to ${S.total}.</div>`:`<div class="msg"></div>`;
+  const court=m.court??mi+1;
+  return `<div class="court"><h3>Court ${court}${multi&&m.game?` · game ${m.game}`:''}<span>${multi&&m.game>1?'after game '+(m.game-1):''}</span></h3>${team('a','sa')}<div class="net"></div>${team('b','sb')}${msg}</div>`;
+}
+const multiWave=r=>r.matches.some(m=>m.game>1);
+function renderRound(){
+  const ri=S.rounds.length-1,r=S.rounds[ri];
+  const done=r.matches.every(valid),any=r.matches.some(m=>m.sa!=null||m.sb!=null);
+  const left=r.matches.filter(m=>!valid(m)).length;
+  const finished=r.final&&done;
+  const enough=active().length>=4;
+  const playing=r.matches.flatMap(m=>[...m.a,...m.b]);
+  const st=finished?standings():null;
+  $('app').innerHTML=`
+  ${finished?`<div class="banner"><h2>${esc(st[0].name)} wins the tournament</h2><div>${st[0].pts} points${st[1]?` · 2nd ${esc(st[1].name)} (${st[1].pts}) · 3rd ${st[2]?esc(st[2].name)+' ('+st[2].pts+')':''}`:''}</div></div>`:''}
+  <div class="split"><div>
+  <div class="roundhead"><h2>${r.final?'Final round':'Round '+(ri+1)}${r.seeded?' · by points':''}</h2><span class="small">${done?'All scores in':`${left} of ${r.matches.length} game${r.matches.length>1?'s':''} still to play`}</span></div>
+  <p class="hint">Type one team's score and the other fills in. The ball shows which team serves first.${r.final||r.seeded?' Courts this round are seeded by points.':''}</p>
+  <div class="courts">${r.matches.map((m,mi)=>matchHTML(m,ri,mi,multiWave(r))).join('')}</div>
+  ${r.pause.length?`<div class="pause"><strong>Sitting out</strong> · +${half()} points each
+    ${r.pause.map(p=>`<div class="prow"><span>${esc(nameOf(p))}</span><select data-swap="${p}" aria-label="Swap ${esc(nameOf(p))} into a game"><option value="">Swap with ${isPairs()?'a team':'a player'}…</option>${playing.map(q=>`<option value="${q}">${esc(nameOf(q))}</option>`).join('')}</select></div>`).join('')}
+  </div>`:''}
+  <div class="actions">
+    ${finished?'':`<button class="go" id="next" ${done&&enough?'':'disabled'}>Draw round ${ri+2}</button>
+    <button class="go final" id="final" ${done&&enough?'':'disabled'}>Final round</button>`}
+    ${!any?'<button class="sec" id="reshuffle">Reshuffle this round</button>':''}
+    ${ri>0&&!any?'<button class="sec warn" id="undo">Delete this round</button>':''}
+  </div>
+  </div><aside class="board">
+  <h3 style="font-size:26px;margin:6px 0 10px">Scoreboard</h3>
+  ${tableHTML(0,true)}
+  </aside></div>`;
+}
+function tableHTML(limit,compact){
+  const st=standings(),n=S.players.length-1;
+  const rows=limit?st.slice(0,limit):st;
+  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${isPairs()?'Team':'Player'}</th><th>Points</th><th>Won</th><th>Played</th>${compact?'':'<th>Sat out</th><th>Met</th>'}</tr></thead><tbody>${rows.map(p=>
+    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?' (left)':''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td><td>${p.met.size}/${n}</td>`}</tr>`).join('')}</tbody></table></div>
+  ${limit&&st.length>limit?`<p class="small">Top ${limit} shown. See Leaderboard for everyone.</p>`:''}`;
+}
+function renderTable(){
+  $('app').innerHTML=`<div class="roundhead"><h2>Leaderboard</h2><span class="small">after ${S.rounds.length} round${S.rounds.length>1?'s':''}</span></div>
+  ${tableHTML(0)}
+  <p class="small">Points are each ${isPairs()?'team':'player'}'s game points plus ${half()} for every round sat out. Level on points: more games won ranks higher. Still level: games won against each other, then points scored against each other. "Met" counts how many other ${isPairs()?'teams':'players'} they have shared a court with.</p>
+  <div class="actions"><button class="sec" id="copy">Copy results</button></div><p id="copied" class="small"></p>`;
+}
+function renderHistory(){
+  $('app').innerHTML=`<h2 style="font-size:32px;margin:6px 0 4px">History</h2><p class="hint">You can correct any score here. The leaderboard updates at once.</p>`+
+  S.rounds.map((r,ri)=>`<div class="hist"><h3>${r.final?'Final round':'Round '+(ri+1)}${ri===S.rounds.length-1?' (current)':''}</h3><div class="courts">${r.matches.map((m,mi)=>matchHTML(m,ri,mi,multiWave(r))).join('')}</div>${r.pause.length?`<p class="small">Sat out: ${r.pause.map(p=>esc(nameOf(p))).join(', ')}</p>`:''}</div>`).reverse().join('');
+}
+
+// ---------- events ----------
+function addPlayer(){
+  let nm=$('newname').value.trim();
+  if(!nm)return;
+  if(isPairs()){const t=teamName(nm);if(!t){$('adderr').textContent='Write two names, like Anna & Bartek.';return}nm=t}
+  if(S.players.some(p=>p.name.toLowerCase()===nm.toLowerCase())){$('adderr').textContent=`${nm} is already in the list.`;return}
+  const id='p'+(Math.max(-1,...S.players.map(p=>+p.id.slice(1)||0))+1);
+  S.players.push({id,name:nm,joined:S.rounds.length});save();render();$('newname').focus();
+}
+document.addEventListener('keydown',e=>{if(e.target.id==='newname'&&e.key==='Enter'){e.preventDefault();addPlayer()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id!=='reset')confirmReset=false;
+  if(b.dataset.v){view=b.dataset.v;render();return}
+  if(b.dataset.toggle){const p=S.players.find(p=>p.id===b.dataset.toggle);p.out=!p.out;save();render();return}
+  switch(b.id){
+    case 'start':{
+      const pairs=$('mode').value==='pairs';
+      const names=pairs?$('names').value.split('\n').map(x=>teamName(x.trim())).filter(Boolean):parseNames($('names').value);
+      S={mode:pairs?'pairs':'single',players:names.map((n,i)=>({id:'p'+i,name:n})),courts:+$('courts').value,total:+$('total').value,type:$('type').value,randomRounds:Math.max(1,Math.round(+$('rnd').value)||1),rounds:[]};
+      S.rounds.push(genRound());view='round';save();render();scrollTo(0,0);break}
+    case 'reset':
+      if(!confirmReset){confirmReset=true;render();break}
+      try{localStorage.removeItem(KEY)}catch(e){}
+      S=null;confirmReset=false;render();break;
+    case 'add':addPlayer();break;
+    case 'cplus':S.courts++;save();render();break;
+    case 'cminus':if(S.courts>1){S.courts--;save();render()}break;
+    case 'back':view='round';render();break;
+    case 'next':S.rounds.push(genNext());save();render();scrollTo(0,0);break;
+    case 'final':S.rounds.push(genFinal());save();render();scrollTo(0,0);break;
+    case 'reshuffle':{const f=S.rounds.pop().final;S.rounds.push(f?genFinal():genNext());view='round';save();render();break}
+    case 'rminus':if(S.randomRounds>1){S.randomRounds--;save();render()}break;
+    case 'rplus':S.randomRounds++;save();render();break;
+    case 'undo':S.rounds.pop();save();render();break;
+    case 'copy':{
+      const txt=`Padel ${isMex()?'Mexicano':'Americano'} results\n`+standings().map(p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`).join('\n');
+      navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied.',()=>$('copied').textContent='Copy was blocked here. Select the table and copy it instead.');break}
+  }
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(['names','courts','total','type','rnd','mode'].includes(t.id)&&!S){setupPreview();return}
+  if(t.id==='newname'){$('adderr').textContent='';return}
+  if(!t.dataset.k)return;
+  const m=S.rounds[+t.dataset.r].matches[+t.dataset.m];
+  const v=t.value===''?null:Math.round(+t.value);
+  const other=t.dataset.k==='sa'?'sb':'sa';
+  m[t.dataset.k]=v;
+  if(v!=null&&v>=0&&v<=S.total){m[other]=S.total-v;const o=$(`s-${t.dataset.r}-${t.dataset.m}-${other}`);if(o)o.value=m[other]}
+  save();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.k){render();return}
+  if(t.dataset.swap&&t.value){
+    const r=S.rounds.at(-1),out=t.dataset.swap,inn=t.value;
+    for(const m of r.matches)for(const side of [m.a,m.b]){const i=side.indexOf(inn);if(i>=0)side[i]=out}
+    r.pause=r.pause.map(p=>p===out?inn:p);
+    save();render();
+  }
+});
+
+function start(d){
+  S=d?.S||load();
+  view=S?(d?.view||'round'):'setup';
+  render();
+}
+window.claude?.hot?.snapshot?.(()=>({S,view}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
