@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Padel Tournament</title>
-<meta name="claude:search" content="A Padel tournament organizer for Americano and Mexicano formats, for individual players or fixed pairs. Enter players and courts, and it draws 2 vs 2 teams each round, avoiding repeat partners and spreading opponents, with back-to-back games when players outnumber court spaces. Enter scores per court, swap who sits out, add or remove players and courts mid-event, mark who serves first, and finish with a final round seeded by points. Deep blue court colours with ball-yellow accents, built for a phone.">
+<meta name="claude:search" content="A Padel tournament organizer for Americano and Mexicano formats, for individual players or fixed pairs. Enter players and courts, and it draws 2 vs 2 teams each round, avoiding repeat partners and spreading opponents, with back-to-back games when players outnumber court spaces. Enter scores per court, swap who sits out, add or remove players and courts mid-event, mark who serves first, and finish with a final round seeded by points. In English and Polish. Deep blue court colours with ball-yellow accents, built for a phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
@@ -19,6 +19,11 @@ header{background:var(--court);color:#fff;padding:18px 16px 0}
 .wrap{max-width:900px;margin:0 auto}
 header h1{font-size:40px;display:flex;align-items:center;gap:10px}
 header h1 svg{flex:none}
+.headrow{display:flex;justify-content:space-between;align-items:start;gap:10px}
+.lang{display:flex;flex:none;border:2px solid rgba(255,255,255,.45);border-radius:10px;overflow:hidden}
+.lang button{background:transparent;color:#c9d8ea;border:0;min-width:42px;min-height:40px;padding:0 8px;font:600 15px Barlow,sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ball);color:#10253d}
+.lang button:focus-visible{outline-offset:-3px;outline-color:#fff}
 header p{margin:4px 0 14px;color:#c9d8ea}
 nav{display:flex;gap:4px;overflow-x:auto}
 nav button{background:transparent;color:#c9d8ea;border:0;padding:12px 16px;font:600 16px Barlow,sans-serif;border-radius:10px 10px 0 0;min-height:44px;cursor:pointer;flex:none}
@@ -93,16 +98,18 @@ section h2{font-size:28px;margin-bottom:4px}
 .scroll{overflow-x:auto}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:24px 16px 40px}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}header h1{font-size:34px}}
+@media(max-width:430px){header h1{font-size:29px;gap:8px}header h1 svg{width:28px}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#e2f04a"/><path d="M5 9c7 3 7 13 0 16M29 9c-7 3-7 13 0 16" stroke="#fff" stroke-width="2.2" fill="none"/></svg><span id="title">Padel Tournament</span></h1>
+  <div class="headrow"><h1><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#e2f04a"/><path d="M5 9c7 3 7 13 0 16M29 9c-7 3-7 13 0 16" stroke="#fff" stroke-width="2.2" fill="none"/></svg><span id="title">Padel Tournament</span></h1>
+  <div class="lang" role="group" aria-label="Język / Language"><button data-lang="pl" lang="pl" aria-label="Polski">PL</button><button data-lang="en" lang="en" aria-label="English">EN</button></div></div>
   <p id="sub">Random 2 vs 2 rounds, fair partners, live points.</p>
   <nav id="nav"></nav>
 </div></header>
 <main id="app"></main>
-<footer>Saved in this browser on this device. Use one phone to run the tournament.</footer>
+<footer id="foot">Saved in this browser on this device. Use one phone to run the tournament.</footer>
 <script>
 {
 const KEY='americano-v1';
@@ -118,6 +125,120 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const BALL='<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="#e2f04a"/><path d="M5 9c7 3 7 13 0 16M29 9c-7 3-7 13 0 16" stroke="#fff" stroke-width="2.4" fill="none"/></svg>';
+
+// ---------- languages ----------
+const LANG_KEY='americano-lang';
+// Polish plural: 1 | 2-4 (not 12-14) | everything else.
+const plf=(n,one,few,many)=>n===1?one:(n%10>=2&&n%10<=4&&!(n%100>=12&&n%100<=14))?few:many;
+const enUnit=(n,pairs)=>pairs?(n===1?'team':'teams'):(n===1?'player':'players');
+const plUnit=(n,pairs)=>pairs?plf(n,'para','pary','par'):(n===1?'gracz':'graczy');
+const plPts=n=>`${n} ${plf(n,'punkt','punkty','punktów')}`;
+const s=n=>n===1?'':'s';
+const I18N={
+en:{
+  app:'Padel Tournament',tagline:'Random 2 vs 2 rounds, fair partners, live points.',
+  footer:'Saved in this browser on this device. Use one phone to run the tournament.',
+  tabRound:'Round',tabTable:'Leaderboard',tabHistory:'History',tabSetup:'Players & courts',
+  sub:(n,pairs,c,t)=>`${n} ${enUnit(n,pairs)} · ${c} court${s(c)} · games to ${t}`,
+  addAtLeast:(u,pairs,n)=>`Add at least ${u} ${enUnit(u,pairs)} (${n} so far).`,
+  badCourts:'Courts must be 1 or more.',badTotal:'Points per game must be an odd number, like 21.',
+  plan:(n,pairs,games,waves,used)=>`${n} ${enUnit(n,pairs)}, ${games} game${s(games)} per round`+(waves>1?`, ${waves} after each other on each court.`:` on ${used} court${s(used)}.`),
+  planPause:(n,pairs,h)=>`${n} sit${n===1?'s':''} out each round and get${n===1?'s':''} ${h} point${s(h)}.`,
+  allPlay:'Everyone plays every round.',unused:n=>`${n} court${s(n)} unused.`,
+  units:pairs=>pairs?'Teams':'Players',unit:pairs=>pairs?'Team':'Player',
+  hintPairs:'One team per line, two names each, for example: Anna & Bartek',hintSingle:'One name per line, or separated by commas.',
+  needTwo:x=>`"${x}" needs exactly two names, like Anna & Bartek.`,badRandom:'Random rounds must be 1 or more.',
+  dup:x=>`Duplicate name: ${x}. Make each name unique.`,
+  newT:'New tournament',type:'Tournament type',
+  optAm:'Americano: every round is random',optMex:'Mexicano: random start, then rounds by points',
+  randomRounds:'Random rounds at the start',
+  mexHint:'After these, every round puts the top 4 on court 1, the next 4 on court 2 and so on. Who sits out still rotates fairly.',
+  playAs:'Play as',optSingle:'Individuals: partners change every round',optPairs:'Pairs: fixed teams of 2 all tournament',
+  courts:'Courts',ppg:'Points per game',
+  ppgHint:'Points per game is the total both teams reach together, for example 21 gives scores like 11:10 or 16:5.',
+  start:'Start round 1',courtLess:'One court less',courtMore:'One court more',randLess:'One random round less',randMore:'One random round more',
+  mexSeeded:'Mexicano: rounds after these are seeded by points.',
+  removedHint:(pairs,h)=>`Removed ${pairs?'teams':'players'} keep the points they have, and stop being drawn. A new ${pairs?'team':'player'} gets ${h} point${s(h)} for every round missed, as if they had sat out.`,
+  newName:pairs=>pairs?'New team, e.g. Anna & Bartek':"New player's name",
+  add:'Add',bringBack:'Bring back',remove:'Remove',
+  applyNext:'Changes apply from the next draw.',canRedraw:'No scores are in yet for this round, so you can also redraw it now.',
+  redrawNow:'Redraw this round now',back:'Back to round',startOver:'Start over',startOverHint:'Clears all rounds and scores, and keeps nothing.',
+  tapAgain:'Tap again to clear everything',
+  servesFirst:'Serves first',scoreFor:x=>`Score for ${x}`,and:' and ',done:'Done',mustAdd:t=>`Scores must add up to ${t}.`,
+  court:n=>`Court ${n}`,game:n=>`game ${n}`,afterGame:n=>`after game ${n}`,
+  wins:x=>`${x} wins the tournament`,points:n=>`${n} point${s(n)}`,second:'2nd',third:'3rd',
+  final:'Final round',round:n=>`Round ${n}`,byPoints:'by points',
+  allIn:'All scores in',left:(a,b)=>`${a} of ${b} game${s(b)} still to play`,
+  scoreHint:"Type one team's score and the other fills in. The ball shows which team serves first.",seededHint:'Courts this round are seeded by points.',
+  sittingOut:'Sitting out',each:h=>`+${h} point${s(h)} each`,swapAria:x=>`Swap ${x} into a game`,swapWith:pairs=>`Swap with ${pairs?'a team':'a player'}…`,
+  draw:n=>`Draw round ${n}`,reshuffle:'Reshuffle this round',undo:'Delete this round',scoreboard:'Scoreboard',
+  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',thMet:'Met',gone:'left',
+  top:n=>`Top ${n} shown. See Leaderboard for everyone.`,
+  afterRounds:n=>`after ${n} round${s(n)}`,
+  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: more games won ranks higher. Still level: games won against each other, then points scored against each other. "Met" counts how many other ${pairs?'teams':'players'} they have shared a court with.`,
+  copy:'Copy results',historyHint:'You can correct any score here. The leaderboard updates at once.',current:'current',satOut:'Sat out',
+  writeTwo:'Write two names, like Anna & Bartek.',already:x=>`${x} is already in the list.`,
+  resultsTitle:x=>`${x} results`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`,
+  copied:'Copied.',copyBlocked:'Copy was blocked here. Select the table and copy it instead.',
+},
+pl:{
+  app:'Turniej Padla',tagline:'Losowe rundy 2 na 2, sprawiedliwy dobór partnerów, punkty na żywo.',
+  footer:'Dane są zapisane w tej przeglądarce na tym urządzeniu. Prowadź turniej na jednym telefonie.',
+  tabRound:'Runda',tabTable:'Ranking',tabHistory:'Historia',tabSetup:'Gracze i korty',
+  sub:(n,pairs,c,t)=>`${n} ${plUnit(n,pairs)} · ${c} ${plf(c,'kort','korty','kortów')} · mecze do ${t}`,
+  addAtLeast:(u,pairs,n)=>`Dodaj co najmniej ${u} ${plUnit(u,pairs)} (na razie: ${n}).`,
+  badCourts:'Musi być co najmniej 1 kort.',badTotal:'Liczba punktów w meczu musi być nieparzysta, np. 21.',
+  plan:(n,pairs,games,waves,used)=>`${n} ${plUnit(n,pairs)}, ${games} ${plf(games,'mecz','mecze','meczów')} w rundzie`+(waves>1?`, do ${waves} meczów po kolei na każdym korcie.`:` na ${used} ${used===1?'korcie':'kortach'}.`),
+  planPause:(n,pairs,h)=>{const many=pairs&&plf(n,0,1,0);return `W każdej rundzie ${many?'pauzują':'pauzuje'} ${n} ${plUnit(n,pairs)} i ${many?'dostają':'dostaje'} ${n===1?'':'po '}${plPts(h)}.`},
+  allPlay:'Wszyscy grają w każdej rundzie.',unused:n=>`${plf(n,'Wolny','Wolne','Wolnych')} ${n} ${plf(n,'kort','korty','kortów')}.`,
+  units:pairs=>pairs?'Pary':'Gracze',unit:pairs=>pairs?'Para':'Gracz',
+  hintPairs:'Jedna para w wierszu, dwa imiona, na przykład: Anna & Bartek',hintSingle:'Jedno imię w wierszu lub imiona oddzielone przecinkami.',
+  needTwo:x=>`„${x}” – potrzebne są dokładnie dwa imiona, np. Anna & Bartek.`,badRandom:'Musi być co najmniej 1 losowa runda.',
+  dup:x=>`Powtórzone imię: ${x}. Każde musi być inne.`,
+  newT:'Nowy turniej',type:'Rodzaj turnieju',
+  optAm:'Americano: każda runda jest losowa',optMex:'Mexicano: losowy start, potem rundy według punktów',
+  randomRounds:'Losowe rundy na początku',
+  mexHint:'Po nich w każdej rundzie najlepsza czwórka gra na korcie 1, kolejna na korcie 2 i tak dalej. Pauzy nadal są rozdzielane sprawiedliwie.',
+  playAs:'Gramy jako',optSingle:'Indywidualnie: partnerzy zmieniają się co rundę',optPairs:'Pary: stałe pary przez cały turniej',
+  courts:'Korty',ppg:'Punkty w meczu',
+  ppgHint:'To suma punktów obu drużyn, na przykład przy 21 możliwe są wyniki 11:10 albo 16:5.',
+  start:'Rozpocznij rundę 1',courtLess:'Jeden kort mniej',courtMore:'Jeden kort więcej',randLess:'Jedna losowa runda mniej',randMore:'Jedna losowa runda więcej',
+  mexSeeded:'Mexicano: kolejne rundy są ustawiane według punktów.',
+  removedHint:(pairs,h)=>pairs?`Usunięte pary zachowują swoje punkty i nie są już losowane. Nowa para dostaje ${plPts(h)} za każdą opuszczoną rundę, tak jak za pauzę.`:`Usunięci gracze zachowują swoje punkty i nie są już losowani. Nowy gracz dostaje ${plPts(h)} za każdą opuszczoną rundę, tak jak za pauzę.`,
+  newName:pairs=>pairs?'Nowa para, np. Anna & Bartek':'Imię nowego gracza',
+  add:'Dodaj',bringBack:'Przywróć',remove:'Usuń',
+  applyNext:'Zmiany zadziałają od następnego losowania.',canRedraw:'W tej rundzie nie ma jeszcze wyników, więc możesz też wylosować ją teraz ponownie.',
+  redrawNow:'Wylosuj tę rundę ponownie',back:'Wróć do rundy',startOver:'Zacznij od nowa',startOverHint:'Usuwa wszystkie rundy i wyniki. Nic nie zostaje zachowane.',
+  tapAgain:'Naciśnij ponownie, aby usunąć wszystko',
+  servesFirst:'Serwuje pierwsza',scoreFor:x=>`Wynik: ${x}`,and:' i ',done:'Gotowe',mustAdd:t=>`Suma punktów musi wynosić ${t}.`,
+  court:n=>`Kort ${n}`,game:n=>`mecz ${n}`,afterGame:n=>`po meczu ${n}`,
+  wins:x=>`Turniej wygrywa ${x}`,points:plPts,second:'2. miejsce:',third:'3. miejsce:',
+  final:'Runda finałowa',round:n=>`Runda ${n}`,byPoints:'według punktów',
+  allIn:'Wszystkie wyniki wpisane',left:(a,b)=>`Do rozegrania: ${a} z ${b}`,
+  scoreHint:'Wpisz wynik jednej drużyny, a drugi uzupełni się sam. Piłka pokazuje, która drużyna serwuje pierwsza.',seededHint:'Korty w tej rundzie są ustawione według punktów.',
+  sittingOut:'Pauza',each:h=>`+${plPts(h)}`,swapAria:x=>`Wprowadź do gry: ${x}`,swapWith:()=>'Zamień z…',
+  draw:n=>`Losuj rundę ${n}`,reshuffle:'Wylosuj ponownie',undo:'Usuń tę rundę',scoreboard:'Tabela wyników',
+  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',thMet:'Spotkani',gone:'poza grą',
+  top:n=>`Pierwsze ${n} miejsc. Wszyscy są w zakładce Ranking.`,
+  afterRounds:n=>`po ${n} ${n===1?'rundzie':'rundach'}`,
+  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje liczba wygranych meczów, potem wygrane w bezpośrednich meczach, a na końcu punkty zdobyte w tych meczach. „Spotkani” to liczba innych ${pairs?'par':'graczy'} spotkanych na korcie.`,
+  copy:'Kopiuj wyniki',historyHint:'Tutaj możesz poprawić każdy wynik. Ranking zaktualizuje się od razu.',current:'bieżąca',satOut:'Pauza',
+  writeTwo:'Wpisz dwa imiona, np. Anna & Bartek.',already:x=>`${x} – już jest na liście.`,
+  resultsTitle:x=>`${x} – wyniki`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pkt (wygrane ${p.won}, mecze ${p.played})`,
+  copied:'Skopiowano.',copyBlocked:'Kopiowanie jest tu zablokowane. Zaznacz tabelę i skopiuj ją ręcznie.',
+}};
+// Remembered choice first, then the phone's own language, then English.
+let lang=(()=>{let l=null;try{l=localStorage.getItem(LANG_KEY)}catch(e){}return I18N[l]?l:/^pl\b/i.test(navigator.language||'')?'pl':'en'})();
+let T=I18N[lang];
+function setLang(l){
+  lang=l;T=I18N[l];
+  try{localStorage.setItem(LANG_KEY,l)}catch(e){}
+  // Keep whatever is typed but not saved yet while the page is redrawn in the other language.
+  const typed=['type','rnd','mode','names','courts','total','newname'].map(id=>[id,$(id)?.value]);
+  render();
+  for(const [id,v] of typed)if(v!=null&&$(id))$(id).value=v;
+  if(!S)setupPreview();
+}
 
 // ---------- round layout ----------
 const isPairs=()=>S?.mode==='pairs';
@@ -270,29 +391,29 @@ function standings(){
 
 // ---------- views ----------
 function renderNav(){
-  const tabs=S?[['round','Round'],['table','Leaderboard'],['history','History'],['setup','Players & courts']]:[];
+  const tabs=S?[['round',T.tabRound],['table',T.tabTable],['history',T.tabHistory],['setup',T.tabSetup]]:[];
   $('nav').innerHTML=tabs.map(([k,l])=>`<button data-v="${k}" aria-current="${view===k}">${l}</button>`).join('');
 }
 function render(){
   if(!S)view='setup';
+  document.documentElement.lang=lang;document.title=T.app;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang));
+  $('foot').textContent=T.footer;
   renderNav();
-  $('title').textContent=S?(isMex()?'Padel Mexicano':'Padel Americano'):'Padel Tournament';
-  $('sub').textContent=S?`${active().length} ${isPairs()?'teams':'players'} · ${S.courts} court${S.courts>1?'s':''} · games to ${S.total}`:'Random 2 vs 2 rounds, fair partners, live points.';
+  $('title').textContent=S?(isMex()?'Padel Mexicano':'Padel Americano'):T.app;
+  $('sub').textContent=S?T.sub(active().length,isPairs(),S.courts,S.total):T.tagline;
   document.body.classList.toggle('wide',view==='round');
   ({setup:S?renderManage:renderSetup,round:renderRound,table:renderTable,history:renderHistory})[view]();
 }
-const word=(n,pairs)=>pairs?(n===1?'team':'teams'):(n===1?'player':'players');
 function describe(n,c,t,pairs=isPairs()){
   const u=pairs?2:4;
-  if(n<u)return [false,`Add at least ${u} ${word(u,pairs)} (${n} so far).`];
-  if(!(c>=1))return [false,'Courts must be 1 or more.'];
-  if(!(t>=1&&t%2===1))return [false,'Points per game must be an odd number, like 21.'];
+  if(n<u)return [false,T.addAtLeast(u,pairs,n)];
+  if(!(c>=1))return [false,T.badCourts];
+  if(!(t>=1&&t%2===1))return [false,T.badTotal];
   const L=layout(n,c,u),pause=n-L.games*u,used=Math.min(c,L.games);
-  let msg=`${n} ${word(n,pairs)}, ${L.games} game${L.games>1?'s':''} per round`;
-  msg+=L.waves>1?`, ${L.waves} after each other on each court. `:` on ${used} court${used>1?'s':''}. `;
-  msg+=pause?`${pause} sit${pause===1?'s':''} out each round and get ${Math.ceil(t/2)} points.`:'Everyone plays every round.';
-  if(used<c)msg+=` ${c-used} court${c-used>1?'s':''} unused.`;
-  return [true,msg];
+  const msg=[T.plan(n,pairs,L.games,L.waves,used),pause?T.planPause(pause,pairs,Math.ceil(t/2)):T.allPlay];
+  if(used<c)msg.push(T.unused(c-used));
+  return [true,msg.join(' ')];
 }
 const parseNames=v=>v.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
 // Pairs: one team per line, two names split by &, comma, slash, + or "and".
@@ -300,43 +421,43 @@ const splitPair=l=>l.split(/\s*(?:[,&/+;]|\band\b|\bi\b)\s*/i).map(x=>x.trim()).
 const teamName=l=>{const p=splitPair(l);return p.length===2?p[0]+' & '+p[1]:null};
 function setupPreview(){
   const pairs=$('mode').value==='pairs';
-  $('nlabel').textContent=pairs?'Teams':'Players';
-  $('nhint').textContent=pairs?'One team per line, two names each, for example: Anna & Bartek':'One name per line, or separated by commas.';
+  $('nlabel').textContent=T.units(pairs);
+  $('nhint').textContent=pairs?T.hintPairs:T.hintSingle;
   const lines=$('names').value.split('\n').map(x=>x.trim()).filter(Boolean);
   const bad=pairs?lines.find(l=>!teamName(l)):null;
   const names=pairs?lines.map(l=>teamName(l)||l):parseNames($('names').value);
   let [ok,msg]=describe(names.length,+$('courts').value,+$('total').value,pairs);
-  if(bad){ok=false;msg=`"${bad}" needs exactly two names, like Anna & Bartek.`}
+  if(bad){ok=false;msg=T.needTwo(bad)}
   const mex=$('type').value==='mexicano';$('mexbox').hidden=!mex;
   $('title').textContent=mex?'Padel Mexicano':'Padel Americano';
-  if(ok&&mex&&!(+$('rnd').value>=1)){ok=false;msg='Random rounds must be 1 or more.'}
+  if(ok&&mex&&!(+$('rnd').value>=1)){ok=false;msg=T.badRandom}
   const d=names.filter((n,i)=>names.findIndex(x=>x.toLowerCase()===n.toLowerCase())!==i);
-  if(d.length){msg=`Duplicate name: ${d[0]}. Make each name unique.`;ok=false}
+  if(d.length){msg=T.dup(d[0]);ok=false}
   $('prev').textContent=msg;$('prev').className=ok?'summary':'summary err';
   $('start').disabled=!ok;
 }
 function renderSetup(){
   $('app').innerHTML=`
-  <h2 style="font-size:32px">New tournament</h2>
-  <label for="type">Tournament type</label>
-  <select id="type"><option value="americano">Americano: every round is random</option><option value="mexicano">Mexicano: random start, then rounds by points</option></select>
+  <h2 style="font-size:32px">${T.newT}</h2>
+  <label for="type">${T.type}</label>
+  <select id="type"><option value="americano">${T.optAm}</option><option value="mexicano">${T.optMex}</option></select>
   <div id="mexbox" hidden>
-    <label for="rnd">Random rounds at the start</label>
+    <label for="rnd">${T.randomRounds}</label>
     <input id="rnd" type="number" inputmode="numeric" min="1" value="1">
-    <p class="hint">After these, every round puts the top 4 on court 1, the next 4 on court 2 and so on. Who sits out still rotates fairly.</p>
+    <p class="hint">${T.mexHint}</p>
   </div>
-  <label for="mode">Play as</label>
-  <select id="mode"><option value="single">Individuals: partners change every round</option><option value="pairs">Pairs: fixed teams of 2 all tournament</option></select>
-  <label for="names" id="nlabel">Players</label>
-  <p class="hint" id="nhint">One name per line, or separated by commas.</p>
+  <label for="mode">${T.playAs}</label>
+  <select id="mode"><option value="single">${T.optSingle}</option><option value="pairs">${T.optPairs}</option></select>
+  <label for="names" id="nlabel">${T.units(false)}</label>
+  <p class="hint" id="nhint">${T.hintSingle}</p>
   <textarea id="names" placeholder="Anna&#10;Bartek&#10;Kasia&#10;Tomek"></textarea>
   <div class="row">
-    <div><label for="courts">Courts</label><input id="courts" type="number" inputmode="numeric" min="1" value="2"></div>
-    <div><label for="total">Points per game</label><input id="total" type="number" inputmode="numeric" min="1" step="2" value="21"></div>
+    <div><label for="courts">${T.courts}</label><input id="courts" type="number" inputmode="numeric" min="1" value="2"></div>
+    <div><label for="total">${T.ppg}</label><input id="total" type="number" inputmode="numeric" min="1" step="2" value="21"></div>
   </div>
-  <p class="hint">Points per game is the total both teams reach together, for example 21 gives scores like 11:10 or 16:5.</p>
+  <p class="hint">${T.ppgHint}</p>
   <div id="prev" class="summary"></div>
-  <div class="actions"><button class="go" id="start">Start round 1</button></div>`;
+  <div class="actions"><button class="go" id="start">${T.start}</button></div>`;
   setupPreview();
 }
 function renderManage(){
@@ -344,43 +465,43 @@ function renderManage(){
   const r=S.rounds.at(-1),scored=r.matches.some(m=>m.sa!=null);
   $('app').innerHTML=`
   <section>
-    <h2>Courts</h2>
-    <div class="stepper"><button class="mini" id="cminus" aria-label="One court less" ${S.courts<=1?'disabled':''}>−</button><b>${S.courts}</b><button class="mini" id="cplus" aria-label="One court more">+</button></div>
+    <h2>${T.courts}</h2>
+    <div class="stepper"><button class="mini" id="cminus" aria-label="${T.courtLess}" ${S.courts<=1?'disabled':''}>−</button><b>${S.courts}</b><button class="mini" id="cplus" aria-label="${T.courtMore}">+</button></div>
   </section>
   ${isMex()?`<section>
-    <h2>Random rounds at the start</h2>
-    <div class="stepper"><button class="mini" id="rminus" aria-label="One random round less" ${S.randomRounds<=1?'disabled':''}>−</button><b>${S.randomRounds}</b><button class="mini" id="rplus" aria-label="One random round more">+</button></div>
-    <p class="hint">Mexicano: rounds after these are seeded by points.</p>
+    <h2>${T.randomRounds}</h2>
+    <div class="stepper"><button class="mini" id="rminus" aria-label="${T.randLess}" ${S.randomRounds<=1?'disabled':''}>−</button><b>${S.randomRounds}</b><button class="mini" id="rplus" aria-label="${T.randMore}">+</button></div>
+    <p class="hint">${T.mexSeeded}</p>
   </section>`:''}
   <section>
-    <h2>${isPairs()?'Teams':'Players'}</h2>
-    <p class="hint">Removed ${isPairs()?'teams':'players'} keep the points they have, and stop being drawn. A new ${isPairs()?'team':'player'} gets ${half()} points for every round missed, as if they had sat out.</p>
-    <div class="addrow"><input id="newname" placeholder="${isPairs()?'New team, e.g. Anna &amp; Bartek':"New player's name"}" aria-label="${isPairs()?'New team':"New player's name"}" autocomplete="off"><button class="go" id="add">Add</button></div>
+    <h2>${T.units(isPairs())}</h2>
+    <p class="hint">${T.removedHint(isPairs(),half())}</p>
+    <div class="addrow"><input id="newname" placeholder="${esc(T.newName(isPairs()))}" aria-label="${esc(T.newName(isPairs()))}" autocomplete="off"><button class="go" id="add">${T.add}</button></div>
     <p id="adderr" class="err small"></p>
-    <ul class="plist">${S.players.map(p=>`<li class="${p.out?'gone':''}"><span>${esc(p.name)}</span><button class="mini" data-toggle="${p.id}">${p.out?'Bring back':'Remove'}</button></li>`).join('')}</ul>
+    <ul class="plist">${S.players.map(p=>`<li class="${p.out?'gone':''}"><span>${esc(p.name)}</span><button class="mini" data-toggle="${p.id}">${p.out?T.bringBack:T.remove}</button></li>`).join('')}</ul>
   </section>
   <div class="summary${ok?'':' err'}">${esc(msg)}</div>
-  <p class="hint">Changes apply from the next draw.${scored?'':' No scores are in yet for this round, so you can also redraw it now.'}</p>
+  <p class="hint">${T.applyNext}${scored?'':' '+T.canRedraw}</p>
   <div class="actions">
-    ${!scored&&ok?'<button class="go" id="reshuffle">Redraw this round now</button>':''}
-    <button class="sec" id="back">Back to round</button>
+    ${!scored&&ok?`<button class="go" id="reshuffle">${T.redrawNow}</button>`:''}
+    <button class="sec" id="back">${T.back}</button>
   </div>
   <section style="margin-top:40px">
-    <h2>Start over</h2>
-    <p class="hint">Clears all rounds and scores, and keeps nothing.</p>
-    <button class="sec warn" id="reset">${confirmReset?'Tap again to clear everything':'New tournament'}</button>
+    <h2>${T.startOver}</h2>
+    <p class="hint">${T.startOverHint}</p>
+    <button class="sec warn" id="reset">${confirmReset?T.tapAgain:T.newT}</button>
   </section>`;
 }
 function matchHTML(m,ri,mi,multi){
   const ok=valid(m);
   const team=(key,sk)=>`<div class="team${ok&&m[sk]>m[sk==='sa'?'sb':'sa']?' win':''}">
     <div class="names">${m[key].map(p=>`<div>${esc(nameOf(p))}</div>`).join('')}</div>
-    <span class="serve">${m.serve===key?`<span role="img" aria-label="Serves first" title="Serves first">${BALL}</span>`:''}</span>
-    <input type="number" inputmode="numeric" min="0" max="${S.total}" id="s-${ri}-${mi}-${sk}" data-r="${ri}" data-m="${mi}" data-k="${sk}" value="${m[sk]??''}" aria-label="Score for ${esc(m[key].map(nameOf).join(' and '))}">
+    <span class="serve">${m.serve===key?`<span role="img" aria-label="${T.servesFirst}" title="${T.servesFirst}">${BALL}</span>`:''}</span>
+    <input type="number" inputmode="numeric" min="0" max="${S.total}" id="s-${ri}-${mi}-${sk}" data-r="${ri}" data-m="${mi}" data-k="${sk}" value="${m[sk]??''}" aria-label="${esc(T.scoreFor(m[key].map(nameOf).join(T.and)))}">
   </div>`;
-  const msg=ok?`<div class="msg ok">Done</div>`:(m.sa!=null||m.sb!=null)?`<div class="msg">Scores must add up to ${S.total}.</div>`:`<div class="msg"></div>`;
+  const msg=ok?`<div class="msg ok">${T.done}</div>`:(m.sa!=null||m.sb!=null)?`<div class="msg">${T.mustAdd(S.total)}</div>`:`<div class="msg"></div>`;
   const court=m.court??mi+1;
-  return `<div class="court"><h3>Court ${court}${multi&&m.game?` · game ${m.game}`:''}<span>${multi&&m.game>1?'after game '+(m.game-1):''}</span></h3>${team('a','sa')}<div class="net"></div>${team('b','sb')}${msg}</div>`;
+  return `<div class="court"><h3>${T.court(court)}${multi&&m.game?` · ${T.game(m.game)}`:''}<span>${multi&&m.game>1?T.afterGame(m.game-1):''}</span></h3>${team('a','sa')}<div class="net"></div>${team('b','sb')}${msg}</div>`;
 }
 const multiWave=r=>r.matches.some(m=>m.game>1);
 function renderRound(){
@@ -392,49 +513,49 @@ function renderRound(){
   const playing=r.matches.flatMap(m=>[...m.a,...m.b]);
   const st=finished?standings():null;
   $('app').innerHTML=`
-  ${finished?`<div class="banner"><h2>${esc(st[0].name)} wins the tournament</h2><div>${st[0].pts} points${st[1]?` · 2nd ${esc(st[1].name)} (${st[1].pts}) · 3rd ${st[2]?esc(st[2].name)+' ('+st[2].pts+')':''}`:''}</div></div>`:''}
+  ${finished?`<div class="banner"><h2>${T.wins(esc(st[0].name))}</h2><div>${T.points(st[0].pts)}${st[1]?` · ${T.second} ${esc(st[1].name)} (${st[1].pts})${st[2]?` · ${T.third} ${esc(st[2].name)} (${st[2].pts})`:''}`:''}</div></div>`:''}
   <div class="split"><div>
-  <div class="roundhead"><h2>${r.final?'Final round':'Round '+(ri+1)}${r.seeded?' · by points':''}</h2><span class="small">${done?'All scores in':`${left} of ${r.matches.length} game${r.matches.length>1?'s':''} still to play`}</span></div>
-  <p class="hint">Type one team's score and the other fills in. The ball shows which team serves first.${r.final||r.seeded?' Courts this round are seeded by points.':''}</p>
+  <div class="roundhead"><h2>${r.final?T.final:T.round(ri+1)}${r.seeded?' · '+T.byPoints:''}</h2><span class="small">${done?T.allIn:T.left(left,r.matches.length)}</span></div>
+  <p class="hint">${T.scoreHint}${r.final||r.seeded?' '+T.seededHint:''}</p>
   <div class="courts">${r.matches.map((m,mi)=>matchHTML(m,ri,mi,multiWave(r))).join('')}</div>
-  ${r.pause.length?`<div class="pause"><strong>Sitting out</strong> · +${half()} points each
-    ${r.pause.map(p=>`<div class="prow"><span>${esc(nameOf(p))}</span><select data-swap="${p}" aria-label="Swap ${esc(nameOf(p))} into a game"><option value="">Swap with ${isPairs()?'a team':'a player'}…</option>${playing.map(q=>`<option value="${q}">${esc(nameOf(q))}</option>`).join('')}</select></div>`).join('')}
+  ${r.pause.length?`<div class="pause"><strong>${T.sittingOut}</strong> · ${T.each(half())}
+    ${r.pause.map(p=>`<div class="prow"><span>${esc(nameOf(p))}</span><select data-swap="${p}" aria-label="${esc(T.swapAria(nameOf(p)))}"><option value="">${T.swapWith(isPairs())}</option>${playing.map(q=>`<option value="${q}">${esc(nameOf(q))}</option>`).join('')}</select></div>`).join('')}
   </div>`:''}
   <div class="actions">
-    ${finished?'':`<button class="go" id="next" ${done&&enough?'':'disabled'}>Draw round ${ri+2}</button>
-    <button class="go final" id="final" ${done&&enough?'':'disabled'}>Final round</button>`}
-    ${!any?'<button class="sec" id="reshuffle">Reshuffle this round</button>':''}
-    ${ri>0&&!any?'<button class="sec warn" id="undo">Delete this round</button>':''}
+    ${finished?'':`<button class="go" id="next" ${done&&enough?'':'disabled'}>${T.draw(ri+2)}</button>
+    <button class="go final" id="final" ${done&&enough?'':'disabled'}>${T.final}</button>`}
+    ${!any?`<button class="sec" id="reshuffle">${T.reshuffle}</button>`:''}
+    ${ri>0&&!any?`<button class="sec warn" id="undo">${T.undo}</button>`:''}
   </div>
   </div><aside class="board">
-  <h3 style="font-size:26px;margin:6px 0 10px">Scoreboard</h3>
+  <h3 style="font-size:26px;margin:6px 0 10px">${T.scoreboard}</h3>
   ${tableHTML(0,true)}
   </aside></div>`;
 }
 function tableHTML(limit,compact){
   const st=standings(),n=S.players.length-1;
   const rows=limit?st.slice(0,limit):st;
-  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${isPairs()?'Team':'Player'}</th><th>Points</th><th>Won</th><th>Played</th>${compact?'':'<th>Sat out</th><th>Met</th>'}</tr></thead><tbody>${rows.map(p=>
-    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?' (left)':''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td><td>${p.met.size}/${n}</td>`}</tr>`).join('')}</tbody></table></div>
-  ${limit&&st.length>limit?`<p class="small">Top ${limit} shown. See Leaderboard for everyone.</p>`:''}`;
+  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.thPoints}</th><th>${T.thWon}</th><th>${T.thPlayed}</th>${compact?'':`<th>${T.thSat}</th><th>${T.thMet}</th>`}</tr></thead><tbody>${rows.map(p=>
+    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?` (${T.gone})`:''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td><td>${p.met.size}/${n}</td>`}</tr>`).join('')}</tbody></table></div>
+  ${limit&&st.length>limit?`<p class="small">${T.top(limit)}</p>`:''}`;
 }
 function renderTable(){
-  $('app').innerHTML=`<div class="roundhead"><h2>Leaderboard</h2><span class="small">after ${S.rounds.length} round${S.rounds.length>1?'s':''}</span></div>
+  $('app').innerHTML=`<div class="roundhead"><h2>${T.tabTable}</h2><span class="small">${T.afterRounds(S.rounds.length)}</span></div>
   ${tableHTML(0)}
-  <p class="small">Points are each ${isPairs()?'team':'player'}'s game points plus ${half()} for every round sat out. Level on points: more games won ranks higher. Still level: games won against each other, then points scored against each other. "Met" counts how many other ${isPairs()?'teams':'players'} they have shared a court with.</p>
-  <div class="actions"><button class="sec" id="copy">Copy results</button></div><p id="copied" class="small"></p>`;
+  <p class="small">${T.rules(isPairs(),half())}</p>
+  <div class="actions"><button class="sec" id="copy">${T.copy}</button></div><p id="copied" class="small"></p>`;
 }
 function renderHistory(){
-  $('app').innerHTML=`<h2 style="font-size:32px;margin:6px 0 4px">History</h2><p class="hint">You can correct any score here. The leaderboard updates at once.</p>`+
-  S.rounds.map((r,ri)=>`<div class="hist"><h3>${r.final?'Final round':'Round '+(ri+1)}${ri===S.rounds.length-1?' (current)':''}</h3><div class="courts">${r.matches.map((m,mi)=>matchHTML(m,ri,mi,multiWave(r))).join('')}</div>${r.pause.length?`<p class="small">Sat out: ${r.pause.map(p=>esc(nameOf(p))).join(', ')}</p>`:''}</div>`).reverse().join('');
+  $('app').innerHTML=`<h2 style="font-size:32px;margin:6px 0 4px">${T.tabHistory}</h2><p class="hint">${T.historyHint}</p>`+
+  S.rounds.map((r,ri)=>`<div class="hist"><h3>${r.final?T.final:T.round(ri+1)}${ri===S.rounds.length-1?` (${T.current})`:''}</h3><div class="courts">${r.matches.map((m,mi)=>matchHTML(m,ri,mi,multiWave(r))).join('')}</div>${r.pause.length?`<p class="small">${T.satOut}: ${r.pause.map(p=>esc(nameOf(p))).join(', ')}</p>`:''}</div>`).reverse().join('');
 }
 
 // ---------- events ----------
 function addPlayer(){
   let nm=$('newname').value.trim();
   if(!nm)return;
-  if(isPairs()){const t=teamName(nm);if(!t){$('adderr').textContent='Write two names, like Anna & Bartek.';return}nm=t}
-  if(S.players.some(p=>p.name.toLowerCase()===nm.toLowerCase())){$('adderr').textContent=`${nm} is already in the list.`;return}
+  if(isPairs()){const t=teamName(nm);if(!t){$('adderr').textContent=T.writeTwo;return}nm=t}
+  if(S.players.some(p=>p.name.toLowerCase()===nm.toLowerCase())){$('adderr').textContent=T.already(nm);return}
   const id='p'+(Math.max(-1,...S.players.map(p=>+p.id.slice(1)||0))+1);
   S.players.push({id,name:nm,joined:S.rounds.length});save();render();$('newname').focus();
 }
@@ -442,6 +563,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='newname'&&e.key==='Ent
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id!=='reset')confirmReset=false;
+  if(b.dataset.lang){setLang(b.dataset.lang);return}
   if(b.dataset.v){view=b.dataset.v;render();return}
   if(b.dataset.toggle){const p=S.players.find(p=>p.id===b.dataset.toggle);p.out=!p.out;save();render();return}
   switch(b.id){
@@ -465,8 +587,8 @@ document.addEventListener('click',e=>{
     case 'rplus':S.randomRounds++;save();render();break;
     case 'undo':S.rounds.pop();save();render();break;
     case 'copy':{
-      const txt=`Padel ${isMex()?'Mexicano':'Americano'} results\n`+standings().map(p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`).join('\n');
-      navigator.clipboard.writeText(txt).then(()=>$('copied').textContent='Copied.',()=>$('copied').textContent='Copy was blocked here. Select the table and copy it instead.');break}
+      const txt=T.resultsTitle(isMex()?'Padel Mexicano':'Padel Americano')+'\n'+standings().map(T.resultLine).join('\n');
+      navigator.clipboard.writeText(txt).then(()=>$('copied').textContent=T.copied,()=>$('copied').textContent=T.copyBlocked);break}
   }
 });
 document.addEventListener('input',e=>{
