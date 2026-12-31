@@ -83,7 +83,7 @@ tr.top td:first-child{color:var(--hi)}
 tr.gone td{color:var(--mute)}
 .tiesh{font-size:26px;margin:26px 0 10px}
 .ties tr.grp th{text-align:left;padding-top:12px;color:var(--ink)}
-.ties td{vertical-align:top}.ties th{vertical-align:bottom}.ties .unused{color:var(--mute);opacity:.6}.vs{font-size:13px;color:var(--mute)}
+.ties td{vertical-align:top}.ties th{vertical-align:bottom;line-height:1.25;white-space:nowrap}.ties .unused{color:var(--mute);opacity:.6}.vs{font-size:13px;color:var(--mute)}
 .rk{font:700 20px "Barlow Condensed",sans-serif;width:2.2em}
 .hist{margin-bottom:22px}
 .hist h3{font-size:24px;margin:6px 0 10px}
@@ -175,7 +175,7 @@ en:{
   scoreHint:"Type one team's score and the other fills in. The ball shows which team serves first.",seededHint:'Courts this round are seeded by points.',
   sittingOut:'Sitting out',each:h=>`+${h} point${s(h)} each`,swapAria:x=>`Swap ${x} into a game`,swapWith:pairs=>`Swap with ${pairs?'a team':'a player'}…`,
   draw:n=>`Draw round ${n}`,reshuffle:'Reshuffle this round',undo:'Delete this round',scoreboard:'Scoreboard',
-  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',tbH2h:'Head-to-head',tbWon:'Won + ½ pauses',tbMb:'Buchholz',ties:'Ties',
+  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',tbH2h:'Head-to-head',tbWon:'Won<br>+ ½ pauses',tbMb:'Buchholz',ties:'Ties',
   tiesHint:pairs=>`Head-to-head is tied ${pairs?'teams':'players'} beaten minus lost to; – means they have not all faced each other. If a smaller group is still level after a rule, “vs” shows the result between just those ${pairs?'teams':'players'}. Faded scores were not needed.`,
   gone:'left',
   top:n=>`Top ${n} shown. See Leaderboard for everyone.`,
@@ -223,7 +223,7 @@ pl:{
   scoreHint:'Wpisz wynik jednej drużyny, a drugi uzupełni się sam. Piłka pokazuje, która drużyna serwuje pierwsza.',seededHint:'Korty w tej rundzie są ustawione według punktów.',
   sittingOut:'Pauza',each:h=>`+${plPts(h)}`,swapAria:x=>`Wprowadź do gry: ${x}`,swapWith:()=>'Zamień z…',
   draw:n=>`Losuj rundę ${n}`,reshuffle:'Wylosuj ponownie',undo:'Usuń tę rundę',scoreboard:'Tabela wyników',
-  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',tbH2h:'Bezpośrednie',tbWon:'Wygrane + ½ pauz',tbMb:'Buchholz',ties:'Remisy',
+  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',tbH2h:'Bezpośrednie',tbWon:'Wygrane<br>+ ½ pauz',tbMb:'Buchholz',ties:'Remisy',
   tiesHint:pairs=>`„Bezpośrednie” to liczba pokonanych ${pairs?'par':'graczy'} z remisu minus liczba tych, z którymi przegrano; – oznacza, że nie wszyscy grali przeciwko sobie. Jeśli po danej zasadzie nadal jest remis w mniejszej grupie, „vs” pokazuje wynik tylko między nimi. Wyblakłe wyniki nie były potrzebne.`,
   gone:'poza grą',
   top:n=>`Pierwsze ${n} miejsc. Wszyscy są w zakładce Ranking.`,
