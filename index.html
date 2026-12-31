@@ -33,7 +33,7 @@ body.wide main,body.wide .wrap{max-width:1500px}
 .split{display:grid;gap:20px}
 .split .courts{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
 @media(min-width:860px){.split{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);align-items:start}.board{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto}}
-table.compact td,table.compact th{padding:7px 8px}table.compact td.pts{font-size:20px}table.compact tr.tied td{padding-bottom:0}table.compact tr.tb td{padding-top:0}
+table.compact td,table.compact th{padding:7px 8px}table.compact td.pts{font-size:20px}
 label{font-weight:600;display:block;margin:14px 0 6px}
 .hint{color:var(--mute);font-size:14px;margin:4px 0}
 textarea,input,select{font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--rule);border-radius:10px;padding:10px 12px;width:100%}
@@ -81,8 +81,9 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 td.pts{font:700 22px "Barlow Condensed",sans-serif}
 tr.top td:first-child{color:var(--hi)}
 tr.gone td{color:var(--mute)}
-tr.tied td{border-bottom:0;padding-bottom:0}
-tr.tb td{font-size:13px;color:var(--mute);line-height:1.35;padding-top:0}.tb span{display:inline-block;margin-right:8px}
+.tiesh{font-size:26px;margin:26px 0 10px}
+.ties tr.grp th{text-align:left;padding-top:12px;color:var(--ink)}
+.ties td{vertical-align:top}.ties .unused{color:var(--mute);opacity:.6}.vs{font-size:13px;color:var(--mute)}
 .rk{font:700 20px "Barlow Condensed",sans-serif;width:2.2em}
 .hist{margin-bottom:22px}
 .hist h3{font-size:24px;margin:6px 0 10px}
@@ -99,7 +100,7 @@ section{margin-bottom:26px}
 section h2{font-size:28px;margin-bottom:4px}
 .scroll{overflow-x:auto}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:24px 16px 40px}
-@media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}header h1{font-size:34px}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 5px}table.ties td,table.ties th{padding:7px 4px}header h1{font-size:34px}}
 @media(max-width:430px){header h1{font-size:29px;gap:8px}header h1 svg{width:28px}}
 </style>
 </head>
@@ -174,10 +175,12 @@ en:{
   scoreHint:"Type one team's score and the other fills in. The ball shows which team serves first.",seededHint:'Courts this round are seeded by points.',
   sittingOut:'Sitting out',each:h=>`+${h} point${s(h)} each`,swapAria:x=>`Swap ${x} into a game`,swapWith:pairs=>`Swap with ${pairs?'a team':'a player'}…`,
   draw:n=>`Draw round ${n}`,reshuffle:'Reshuffle this round',undo:'Delete this round',scoreboard:'Scoreboard',
-  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',tbH2h:'Head-to-head',tbWon:'Won',tbMb:'Buchholz',gone:'left',
+  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',tbH2h:'Head-to-head',tbMb:'Buchholz',ties:'Ties',
+  tiesHint:pairs=>`Head-to-head is tied ${pairs?'teams':'players'} beaten minus lost to; – means they have not all faced each other. If a smaller group is still level after a rule, “vs” shows the result between just those ${pairs?'teams':'players'}. Faded scores were not needed.`,
+  gone:'left',
   top:n=>`Top ${n} shown. See Leaderboard for everyone.`,
   afterRounds:n=>`after ${n} round${s(n)}`,
-  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: 1. the result between them, if all the tied ${pairs?'teams':'players'} have faced each other; 2. most rounds won; 3. Median-Buchholz: the average points of the opponents they faced, leaving out the strongest and the weakest. The scores used are shown under each tied name. Head-to-head is ${pairs?'teams':'players'} beaten minus lost to within the tie; – means they have not all faced each other. If a smaller group is still level after that, “vs” shows the result between just those ${pairs?'teams':'players'}.`,
+  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: 1. the result between them, if all the tied ${pairs?'teams':'players'} have faced each other; 2. most rounds won; 3. Median-Buchholz: the average points of the opponents they faced, leaving out the strongest and the weakest.`,
   copy:'Copy results',historyHint:'You can correct any score here. The leaderboard updates at once.',current:'current',satOut:'Sat out',
   writeTwo:'Write two names, like Anna & Bartek.',already:x=>`${x} is already in the list.`,
   resultsTitle:x=>`${x} results`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`,
@@ -220,10 +223,12 @@ pl:{
   scoreHint:'Wpisz wynik jednej drużyny, a drugi uzupełni się sam. Piłka pokazuje, która drużyna serwuje pierwsza.',seededHint:'Korty w tej rundzie są ustawione według punktów.',
   sittingOut:'Pauza',each:h=>`+${plPts(h)}`,swapAria:x=>`Wprowadź do gry: ${x}`,swapWith:()=>'Zamień z…',
   draw:n=>`Losuj rundę ${n}`,reshuffle:'Wylosuj ponownie',undo:'Usuń tę rundę',scoreboard:'Tabela wyników',
-  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',tbH2h:'Bezpośrednie',tbWon:'Wygrane',tbMb:'Buchholz',gone:'poza grą',
+  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',tbH2h:'Bezpośrednie',tbMb:'Buchholz',ties:'Remisy',
+  tiesHint:pairs=>`„Bezpośrednie” to liczba pokonanych ${pairs?'par':'graczy'} z remisu minus liczba tych, z którymi przegrano; – oznacza, że nie wszyscy grali przeciwko sobie. Jeśli po danej zasadzie nadal jest remis w mniejszej grupie, „vs” pokazuje wynik tylko między nimi. Wyblakłe wyniki nie były potrzebne.`,
+  gone:'poza grą',
   top:n=>`Pierwsze ${n} miejsc. Wszyscy są w zakładce Ranking.`,
   afterRounds:n=>`po ${n} ${n===1?'rundzie':'rundach'}`,
-  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje: 1. wynik bezpośrednich meczów, jeśli ${pairs?'wszystkie pary z remisu':'wszyscy gracze z remisu'} grali przeciwko sobie; 2. liczba wygranych rund; 3. system Median-Buchholz: średnia punktów przeciwników, bez najsilniejszego i najsłabszego. Użyte wyniki są widoczne pod nazwami przy remisie. „Bezpośrednie” to liczba pokonanych ${pairs?'par':'graczy'} z remisu minus liczba tych, z którymi przegrano; – oznacza, że nie wszyscy grali przeciwko sobie. Jeśli po tym nadal jest remis w mniejszej grupie, „vs” pokazuje wynik tylko między nimi.`,
+  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje: 1. wynik bezpośrednich meczów, jeśli ${pairs?'wszystkie pary z remisu':'wszyscy gracze z remisu'} grali przeciwko sobie; 2. liczba wygranych rund; 3. system Median-Buchholz: średnia punktów przeciwników, bez najsilniejszego i najsłabszego.`,
   copy:'Kopiuj wyniki',historyHint:'Tutaj możesz poprawić każdy wynik. Ranking zaktualizuje się od razu.',current:'bieżąca',satOut:'Pauza',
   writeTwo:'Wpisz dwa imiona, np. Anna & Bartek.',already:x=>`${x} – już jest na liście.`,
   resultsTitle:x=>`${x} – wyniki`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pkt (wygrane ${p.won}, mecze ${p.played})`,
@@ -562,19 +567,34 @@ function renderRound(){
   ${tableHTML(0,true)}
   </aside></div>`;
 }
-// Row with the tie-break scores under a tied player. Hidden until someone in a tie has played, so a fresh tournament stays clean.
+// Every group level on points, with all three tie-break scores. Scores that were not needed are muted.
+// Left out until someone in the group has played, so a fresh tournament stays clean.
 const signed=v=>v>0?'+'+v:v<0?'−'+-v:'0';
-const tieHTML=(p,cols)=>`<tr class="tb${p.out?' gone':''}"><td></td><td colspan="${cols}">${p.tb.map(([rule,v,names])=>`<span>${rule==='vs'?`vs ${esc(names.join(', '))} ${signed(v)}`:rule==='h2h'?`${T.tbH2h} ${v===null?'–':signed(v)}`:rule==='won'?`${T.tbWon} ${v}`:`${T.tbMb} ${v.toLocaleString(lang,{maximumFractionDigits:2})}`}</span>`).join(' ')}</td></tr>`;
+function tiesHTML(){
+  const groups=splitBy(standings(),p=>p.pts).filter(g=>g.length>1&&g.some(p=>p.played));
+  if(!groups.length)return '';
+  const row=p=>{
+    const used=rule=>p.tb.some(x=>x[0]===rule)?'':' class="unused"';
+    const h=p.tb.find(x=>x[0]==='h2h')[1],vs=p.tb.filter(x=>x[0]==='vs');
+    return `<tr${p.out?' class="gone"':''}><td class="rk">${p.rank}</td><td>${esc(p.name)}</td><td>${h===null?'–':signed(h)}${vs.map(x=>`<div class="vs">vs ${esc(x[2].join(', '))} ${signed(x[1])}</div>`).join('')}</td><td${used('won')}>${p.won}</td><td${used('mb')}>${p.mb.toLocaleString(lang,{maximumFractionDigits:2})}</td></tr>`;
+  };
+  return `<h3 class="tiesh">${T.ties}</h3>
+  <div class="scroll"><table class="compact ties"><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.tbH2h}</th><th>${T.thWon}</th><th>${T.tbMb}</th></tr></thead>${groups.map(g=>
+    `<tbody><tr class="grp"><th colspan="5" scope="rowgroup">${T.points(g[0].pts)}</th></tr>${g.map(row).join('')}</tbody>`).join('')}</table></div>
+  <p class="small">${T.tiesHint(isPairs())}</p>`;
+}
 function tableHTML(limit,compact){
-  const st=standings(),played=new Set(st.filter(p=>p.played).map(p=>p.pts));
+  const st=standings();
   const rows=limit?st.slice(0,limit):st;
-  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.thPoints}</th><th>${T.thWon}</th><th>${T.thPlayed}</th>${compact?'':`<th>${T.thSat}</th>`}</tr></thead><tbody>${rows.map(p=>{const tied=p.tb.length&&played.has(p.pts);return `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}${tied?' tied':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?` (${T.gone})`:''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td>`}</tr>${tied?tieHTML(p,compact?4:5):''}`}).join('')}</tbody></table></div>
+  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.thPoints}</th><th>${T.thWon}</th><th>${T.thPlayed}</th>${compact?'':`<th>${T.thSat}</th>`}</tr></thead><tbody>${rows.map(p=>
+    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?` (${T.gone})`:''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td>`}</tr>`).join('')}</tbody></table></div>
   ${limit&&st.length>limit?`<p class="small">${T.top(limit)}</p>`:''}`;
 }
 function renderTable(){
   $('app').innerHTML=`<div class="roundhead"><h2>${T.tabTable}</h2><span class="small">${T.afterRounds(S.rounds.length)}</span></div>
   ${tableHTML(0)}
   <p class="small">${T.rules(isPairs(),half())}</p>
+  ${tiesHTML()}
   <div class="actions"><button class="sec" id="copy">${T.copy}</button></div><p id="copied" class="small"></p>`;
 }
 function renderHistory(){
