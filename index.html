@@ -172,10 +172,10 @@ en:{
   scoreHint:"Type one team's score and the other fills in. The ball shows which team serves first.",seededHint:'Courts this round are seeded by points.',
   sittingOut:'Sitting out',each:h=>`+${h} point${s(h)} each`,swapAria:x=>`Swap ${x} into a game`,swapWith:pairs=>`Swap with ${pairs?'a team':'a player'}…`,
   draw:n=>`Draw round ${n}`,reshuffle:'Reshuffle this round',undo:'Delete this round',scoreboard:'Scoreboard',
-  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',thMet:'Met',gone:'left',
+  thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',gone:'left',
   top:n=>`Top ${n} shown. See Leaderboard for everyone.`,
   afterRounds:n=>`after ${n} round${s(n)}`,
-  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: more games won ranks higher. Still level: games won against each other, then points scored against each other. "Met" counts how many other ${pairs?'teams':'players'} they have shared a court with.`,
+  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: 1. the result between them, if all the tied ${pairs?'teams':'players'} have faced each other; 2. most rounds won; 3. Median-Buchholz: the average points of the opponents they faced, leaving out the strongest and the weakest.`,
   copy:'Copy results',historyHint:'You can correct any score here. The leaderboard updates at once.',current:'current',satOut:'Sat out',
   writeTwo:'Write two names, like Anna & Bartek.',already:x=>`${x} is already in the list.`,
   resultsTitle:x=>`${x} results`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`,
@@ -218,10 +218,10 @@ pl:{
   scoreHint:'Wpisz wynik jednej drużyny, a drugi uzupełni się sam. Piłka pokazuje, która drużyna serwuje pierwsza.',seededHint:'Korty w tej rundzie są ustawione według punktów.',
   sittingOut:'Pauza',each:h=>`+${plPts(h)}`,swapAria:x=>`Wprowadź do gry: ${x}`,swapWith:()=>'Zamień z…',
   draw:n=>`Losuj rundę ${n}`,reshuffle:'Wylosuj ponownie',undo:'Usuń tę rundę',scoreboard:'Tabela wyników',
-  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',thMet:'Spotkani',gone:'poza grą',
+  thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',gone:'poza grą',
   top:n=>`Pierwsze ${n} miejsc. Wszyscy są w zakładce Ranking.`,
   afterRounds:n=>`po ${n} ${n===1?'rundzie':'rundach'}`,
-  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje liczba wygranych meczów, potem wygrane w bezpośrednich meczach, a na końcu punkty zdobyte w tych meczach. „Spotkani” to liczba innych ${pairs?'par':'graczy'} spotkanych na korcie.`,
+  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje: 1. wynik bezpośrednich meczów, jeśli ${pairs?'wszystkie pary z remisu':'wszyscy gracze z remisu'} grali przeciwko sobie; 2. liczba wygranych rund; 3. system Median-Buchholz: średnia punktów przeciwników, bez najsilniejszego i najsłabszego.`,
   copy:'Kopiuj wyniki',historyHint:'Tutaj możesz poprawić każdy wynik. Ranking zaktualizuje się od razu.',current:'bieżąca',satOut:'Pauza',
   writeTwo:'Wpisz dwa imiona, np. Anna & Bartek.',already:x=>`${x} – już jest na liście.`,
   resultsTitle:x=>`${x} – wyniki`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pkt (wygrane ${p.won}, mecze ${p.played})`,
@@ -348,8 +348,45 @@ const genNext=()=>isMex()&&S.rounds.length>=S.randomRounds?genSeeded(false):genR
 
 // ---------- scoring ----------
 const valid=m=>Number.isInteger(m.sa)&&Number.isInteger(m.sb)&&m.sa>=0&&m.sb>=0&&m.sa+m.sb===S.total;
+// Median-Buchholz: how strong the opponents were, by their total points. The strongest and the weakest are dropped.
+// Both opponents in a game count, once per game. It is an average, not chess's sum, so sitting out costs nothing.
+function medianBuchholz(scores){
+  const v=scores.slice().sort((x,y)=>x-y),mid=v.length>2?v.slice(1,-1):v;
+  return mid.length?mid.reduce((x,y)=>x+y,0)/mid.length:0;
+}
+// Split into groups with the same value, highest value first.
+function splitBy(grp,val){
+  const by=new Map();
+  for(const p of grp){const v=val(p);by.has(v)?by.get(v).push(p):by.set(v,[p])}
+  return [...by].sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+}
+// Opponents beaten minus opponents lost to inside the group, or null unless everyone in it faced everyone else.
+function headToHead(grp,done){
+  const bal=new Map(grp.map(p=>[p,0]));
+  for(let i=0;i<grp.length;i++)for(let j=i+1;j<grp.length;j++){
+    const x=grp[i].id,y=grp[j].id;let games=0,d=0;
+    for(const m of done){
+      const xa=m.a.includes(x)&&m.b.includes(y),xb=m.b.includes(x)&&m.a.includes(y);
+      if(xa||xb){games++;d+=(m.sa>m.sb)===xa?1:-1}
+    }
+    if(!games)return null;
+    bal.set(grp[i],bal.get(grp[i])+Math.sign(d));bal.set(grp[j],bal.get(grp[j])-Math.sign(d));
+  }
+  return bal;
+}
+// Order players level on points: head-to-head, then rounds won, then Median-Buchholz.
+// Whenever a rule splits the group, each smaller group starts again from head-to-head.
+function breakTie(grp,done){
+  if(grp.length<2)return [grp];
+  const h=headToHead(grp,done);
+  for(const val of [p=>h?h.get(p):0,p=>p.won,p=>p.mb]){
+    const parts=splitBy(grp,val);
+    if(parts.length>1)return parts.flatMap(g=>breakTie(g,done));
+  }
+  return [grp];
+}
 function standings(){
-  const t={};for(const p of S.players)t[p.id]={id:p.id,name:p.name,out:!!p.out,pts:0,played:0,won:0,paused:0,met:new Set(),hw:0,hp:0};
+  const t={};for(const p of S.players)t[p.id]={id:p.id,name:p.name,out:!!p.out,pts:0,played:0,won:0,paused:0,opp:[],mb:0};
   const done=[];
   // Players added later get sit-out points for every round drawn before they joined that they are not in.
   S.rounds.forEach((r,ri)=>{
@@ -358,34 +395,19 @@ function standings(){
   });
   for(const r of S.rounds){
     for(const m of r.matches){
-      const all=[...m.a,...m.b];
-      for(const x of all)for(const y of all)if(x!==y&&t[x])t[x].met.add(y);
       if(!valid(m))continue;
       done.push(m);
-      for(const [side,mine,other] of [[m.a,m.sa,m.sb],[m.b,m.sb,m.sa]])for(const p of side){if(!t[p])continue;t[p].pts+=mine;t[p].played++;if(mine>other)t[p].won++}
+      for(const [side,opp,mine,other] of [[m.a,m.b,m.sa,m.sb],[m.b,m.a,m.sb,m.sa]])for(const p of side){if(!t[p])continue;t[p].opp.push(...opp);t[p].pts+=mine;t[p].played++;if(mine>other)t[p].won++}
     }
     for(const p of r.pause)if(t[p]){t[p].pts+=half();t[p].paused++}
   }
-  const list=Object.values(t).sort((x,y)=>y.pts-x.pts||y.won-x.won);
-  // Tiebreak among players level on points and wins: wins, then points, in games where they faced each other.
-  let i=0;
-  while(i<list.length){
-    let j=i;while(j<list.length&&list[j].pts===list[i].pts&&list[j].won===list[i].won)j++;
-    const grp=list.slice(i,j);
-    if(grp.length>1){
-      const ids=new Set(grp.map(p=>p.id));
-      for(const p of grp){
-        for(const m of done)for(const [side,opp,mine,other] of [[m.a,m.b,m.sa,m.sb],[m.b,m.a,m.sb,m.sa]]){
-          if(side.includes(p.id)&&opp.some(o=>ids.has(o))){p.hp+=mine;if(mine>other)p.hw++}
-        }
-      }
-      grp.sort((x,y)=>y.hw-x.hw||y.hp-x.hp||x.name.localeCompare(y.name));
-      list.splice(i,grp.length,...grp);
-    }
-    i=j;
+  for(const p of Object.values(t))p.mb=medianBuchholz(p.opp.filter(o=>t[o]).map(o=>t[o].pts));
+  // Groups of players that no rule can separate share a rank.
+  const list=[];
+  for(const g of splitBy(Object.values(t),p=>p.pts).flatMap(g=>breakTie(g,done))){
+    const rank=list.length+1;
+    for(const p of g.sort((x,y)=>x.name.localeCompare(y.name))){p.rank=rank;list.push(p)}
   }
-  let rank=0,prev='';
-  list.forEach((p,k)=>{const key=[p.pts,p.won,p.hw,p.hp].join();if(key!==prev){rank=k+1;prev=key}p.rank=rank});
   return list;
 }
 
@@ -533,10 +555,10 @@ function renderRound(){
   </aside></div>`;
 }
 function tableHTML(limit,compact){
-  const st=standings(),n=S.players.length-1;
+  const st=standings();
   const rows=limit?st.slice(0,limit):st;
-  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.thPoints}</th><th>${T.thWon}</th><th>${T.thPlayed}</th>${compact?'':`<th>${T.thSat}</th><th>${T.thMet}</th>`}</tr></thead><tbody>${rows.map(p=>
-    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?` (${T.gone})`:''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td><td>${p.met.size}/${n}</td>`}</tr>`).join('')}</tbody></table></div>
+  return `<div class="scroll"><table${compact?' class="compact"':''}><thead><tr><th>#</th><th>${T.unit(isPairs())}</th><th>${T.thPoints}</th><th>${T.thWon}</th><th>${T.thPlayed}</th>${compact?'':`<th>${T.thSat}</th>`}</tr></thead><tbody>${rows.map(p=>
+    `<tr class="${p.rank===1?'top':''}${p.out?' gone':''}"><td class="rk">${p.rank}</td><td>${esc(p.name)}${p.out?` (${T.gone})`:''}</td><td class="pts">${p.pts}</td><td>${p.won}</td><td>${p.played}</td>${compact?'':`<td>${p.paused}</td>`}</tr>`).join('')}</tbody></table></div>
   ${limit&&st.length>limit?`<p class="small">${T.top(limit)}</p>`:''}`;
 }
 function renderTable(){
