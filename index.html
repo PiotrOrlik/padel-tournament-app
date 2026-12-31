@@ -177,7 +177,7 @@ en:{
   thPoints:'Points',thWon:'Won',thPlayed:'Played',thSat:'Sat out',tbH2h:'Head-to-head',tbWon:'Won',tbMb:'Buchholz',gone:'left',
   top:n=>`Top ${n} shown. See Leaderboard for everyone.`,
   afterRounds:n=>`after ${n} round${s(n)}`,
-  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: 1. the result between them, if all the tied ${pairs?'teams':'players'} have faced each other; 2. most rounds won; 3. Median-Buchholz: the average points of the opponents they faced, leaving out the strongest and the weakest. The scores used are shown under each tied name. Head-to-head is ${pairs?'teams':'players'} beaten minus lost to within the tie; – means they have not all faced each other.`,
+  rules:(pairs,h)=>`Points are each ${pairs?'team':'player'}'s game points plus ${h} for every round sat out. Level on points: 1. the result between them, if all the tied ${pairs?'teams':'players'} have faced each other; 2. most rounds won; 3. Median-Buchholz: the average points of the opponents they faced, leaving out the strongest and the weakest. The scores used are shown under each tied name. Head-to-head is ${pairs?'teams':'players'} beaten minus lost to within the tie; – means they have not all faced each other. If a smaller group is still level after that, “vs” shows the result between just those ${pairs?'teams':'players'}.`,
   copy:'Copy results',historyHint:'You can correct any score here. The leaderboard updates at once.',current:'current',satOut:'Sat out',
   writeTwo:'Write two names, like Anna & Bartek.',already:x=>`${x} is already in the list.`,
   resultsTitle:x=>`${x} results`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pts (${p.won}W/${p.played}P)`,
@@ -223,7 +223,7 @@ pl:{
   thPoints:'Punkty',thWon:'Wygrane',thPlayed:'Mecze',thSat:'Pauzy',tbH2h:'Bezpośrednie',tbWon:'Wygrane',tbMb:'Buchholz',gone:'poza grą',
   top:n=>`Pierwsze ${n} miejsc. Wszyscy są w zakładce Ranking.`,
   afterRounds:n=>`po ${n} ${n===1?'rundzie':'rundach'}`,
-  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje: 1. wynik bezpośrednich meczów, jeśli ${pairs?'wszystkie pary z remisu':'wszyscy gracze z remisu'} grali przeciwko sobie; 2. liczba wygranych rund; 3. system Median-Buchholz: średnia punktów przeciwników, bez najsilniejszego i najsłabszego. Użyte wyniki są widoczne pod nazwami przy remisie. „Bezpośrednie” to liczba pokonanych ${pairs?'par':'graczy'} z remisu minus liczba tych, z którymi przegrano; – oznacza, że nie wszyscy grali przeciwko sobie.`,
+  rules:(pairs,h)=>`Punkty to suma punktów z meczów ${pairs?'pary':'gracza'} oraz ${h} za każdą pauzę. Przy równej liczbie punktów decyduje: 1. wynik bezpośrednich meczów, jeśli ${pairs?'wszystkie pary z remisu':'wszyscy gracze z remisu'} grali przeciwko sobie; 2. liczba wygranych rund; 3. system Median-Buchholz: średnia punktów przeciwników, bez najsilniejszego i najsłabszego. Użyte wyniki są widoczne pod nazwami przy remisie. „Bezpośrednie” to liczba pokonanych ${pairs?'par':'graczy'} z remisu minus liczba tych, z którymi przegrano; – oznacza, że nie wszyscy grali przeciwko sobie. Jeśli po tym nadal jest remis w mniejszej grupie, „vs” pokazuje wynik tylko między nimi.`,
   copy:'Kopiuj wyniki',historyHint:'Tutaj możesz poprawić każdy wynik. Ranking zaktualizuje się od razu.',current:'bieżąca',satOut:'Pauza',
   writeTwo:'Wpisz dwa imiona, np. Anna & Bartek.',already:x=>`${x} – już jest na liście.`,
   resultsTitle:x=>`${x} – wyniki`,resultLine:p=>`${p.rank}. ${p.name} ${p.pts} pkt (wygrane ${p.won}, mecze ${p.played})`,
@@ -378,13 +378,17 @@ function headToHead(grp,done){
 }
 // Order players level on points: head-to-head, then rounds won, then Median-Buchholz.
 // Whenever a rule splits the group, each smaller group starts again from head-to-head.
-// Each player's tb lists the rules that were used on them, with their score (null = head-to-head did not apply), without repeats.
+// Each player's tb lists the rules that were used on them, with their score (null = head-to-head did not apply).
+// A repeat is listed only when head-to-head separates a smaller group, as 'vs' with the names of the others in it.
 function breakTie(grp,done){
   if(grp.length<2)return [grp];
   const h=headToHead(grp,done);
   for(const [rule,val] of [['h2h',p=>h?h.get(p):null],['won',p=>p.won],['mb',p=>p.mb]]){
-    for(const p of grp)if(p.tb.findLast(x=>x[0]===rule)?.[1]!==val(p))p.tb.push([rule,val(p)]);
     const parts=splitBy(grp,val);
+    for(const p of grp){
+      if(!p.tb.some(x=>x[0]===rule))p.tb.push([rule,val(p)]);
+      else if(rule==='h2h'&&parts.length>1)p.tb.push(['vs',val(p),grp.filter(q=>q!==p).map(q=>q.name)]);
+    }
     if(parts.length>1)return parts.flatMap(g=>breakTie(g,done));
   }
   return [grp];
@@ -560,7 +564,7 @@ function renderRound(){
 }
 // Row with the tie-break scores under a tied player. Hidden until someone in a tie has played, so a fresh tournament stays clean.
 const signed=v=>v>0?'+'+v:v<0?'−'+-v:'0';
-const tieHTML=(p,cols)=>`<tr class="tb${p.out?' gone':''}"><td></td><td colspan="${cols}">${p.tb.map(([rule,v])=>`<span>${rule==='h2h'?`${T.tbH2h} ${v===null?'–':signed(v)}`:rule==='won'?`${T.tbWon} ${v}`:`${T.tbMb} ${v.toLocaleString(lang,{maximumFractionDigits:2})}`}</span>`).join(' ')}</td></tr>`;
+const tieHTML=(p,cols)=>`<tr class="tb${p.out?' gone':''}"><td></td><td colspan="${cols}">${p.tb.map(([rule,v,names])=>`<span>${rule==='vs'?`vs ${esc(names.join(', '))} ${signed(v)}`:rule==='h2h'?`${T.tbH2h} ${v===null?'–':signed(v)}`:rule==='won'?`${T.tbWon} ${v}`:`${T.tbMb} ${v.toLocaleString(lang,{maximumFractionDigits:2})}`}</span>`).join(' ')}</td></tr>`;
 function tableHTML(limit,compact){
   const st=standings(),played=new Set(st.filter(p=>p.played).map(p=>p.pts));
   const rows=limit?st.slice(0,limit):st;
